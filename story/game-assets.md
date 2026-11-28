@@ -493,7 +493,7 @@ Return ONLY valid JSON, with no other text:
 | `type` | Document |
 | `summary` | Paid on Jason Lim's corporate card. |
 | `description` | A receipt from a satay stall at Lau Pa Sat, Thursday at 9:15pm, paid on Jason Lim's corporate card: 40 sticks of satay with extra peanut sauce. The leftover peanut sauce was found in the LaunchLab pantry fridge. |
-| `attachment` | **Receipt:** Lau Pa Sat Satay Street · THU 9:15PM · Satay (mixed) x40 · Extra peanut sauce x2 · TOTAL S$38.00 · CARD: Banyan Peak Ventures (J. Lim) |
+| `attachment` | **Receipt:** Lau Pa Sat · THU 9:15PM · Satay x40 S$56.00 · Extra peanut sauce S$3.00 · TOTAL S$59.00 · J. LIM |
 | `image_prompt` | A crumpled thermal-paper receipt from a Singapore hawker satay stall, lying on an office desk next to a pile of empty bamboo satay sticks and an open plastic tub of peanut sauce. Overhead evidence-photo style, warm office light at night. |
 | `audio_script` | — |
 | `key_fact` | Jason bought 40 satay with extra peanut sauce and brought it to LaunchLab. |
