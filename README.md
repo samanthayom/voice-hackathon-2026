@@ -37,7 +37,7 @@ Other scripts: `pnpm build` (typecheck + build), `pnpm typecheck`, `pnpm deploy`
 
 `.env` and `.dev.vars` are gitignored. Keys stay server-side.
 
-**Two Inworld keys.** Inworld issues a *Standard* key (TTS, STT, LLM) and a *Realtime-only* key (Realtime API only; smaller blast radius if leaked). `/api/token` mints the browser's Realtime session token from `INWORLD_API_KEY_REALTIME` (falls back to `INWORLD_API_KEY`). `/api/tts` and `/api/judge` use `INWORLD_API_KEY`. `GET /api/health` reports which keys are loaded (booleans only).
+**Two Inworld keys.** Inworld issues a *Standard* key (TTS, STT, LLM) and a *Realtime-only* key (Realtime API only; smaller blast radius if leaked). `/api/token` mints the browser's Realtime (voice-to-voice) session token from `INWORLD_API_KEY_REALTIME` only, and returns an error if it is unset. `/api/tts` and `/api/judge` use `INWORLD_API_KEY`. `GET /api/health` reports which keys are loaded (booleans only).
 
 ## Project structure
 

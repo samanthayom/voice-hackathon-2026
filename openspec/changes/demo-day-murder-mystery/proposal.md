@@ -29,5 +29,5 @@ We have ~2 hours at a Voice AI hackathon to ship a playable, eye-catching browse
 - New code: `index.html`, `src/**` (React app), `worker/index.ts` (backend), `scripts/gen-assets.ts`, `public/img/**`, `public/audio/**`.
 - New deps: react, react-dom, jotai, vite, @vitejs/plugin-react, @cloudflare/vite-plugin, wrangler, typescript, tsx.
 - External APIs: Inworld (Realtime WebSocket, TTS REST, STT REST, session tokens), OpenAI (chat completions for judge, image generation at build time).
-- Secrets: `INWORLD_API_KEY`, `OPENAI_API_KEY` (local `.dev.vars`/`.env`; Sites secrets in prod).
+- Secrets: `INWORLD_API_KEY` (TTS/STT), `INWORLD_API_KEY_REALTIME` (voice-to-voice), `OPENAI_API_KEY` (local `.dev.vars`/`.env`; Sites secrets in prod).
 - Deploy: ChatGPT Sites (Cloudflare Workers runtime); fallback `wrangler deploy` to Cloudflare.

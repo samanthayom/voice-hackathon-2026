@@ -1,8 +1,9 @@
 import { SOLUTION } from "../src/solution";
 
 interface Env {
+  /** Standard key: TTS and STT. */
   INWORLD_API_KEY: string;
-  /** Dedicated key for browser Realtime sessions; falls back to INWORLD_API_KEY if unset. */
+  /** Realtime-only key: voice-to-voice (browser Realtime session tokens). */
   INWORLD_API_KEY_REALTIME?: string;
   OPENAI_API_KEY: string;
 }
@@ -18,7 +19,8 @@ const inworld = (env: Env, url: string, body: unknown, key = env.INWORLD_API_KEY
   });
 
 async function token(env: Env) {
-  const key = env.INWORLD_API_KEY_REALTIME ?? env.INWORLD_API_KEY;
+  const key = env.INWORLD_API_KEY_REALTIME;
+  if (!key) return json({ error: "token: INWORLD_API_KEY_REALTIME is not set" }, 500);
   const r = await inworld(env, "https://api.inworld.ai/v1/sessionTokens/token:generate", {}, key);
   if (!r.ok) return json({ error: `token: ${await r.text()}` }, 502);
   const { token } = (await r.json()) as { token: string };
