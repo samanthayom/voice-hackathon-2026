@@ -11,7 +11,28 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return data as T;
 }
 
-export const getToken = () => post<{ token: string }>("/api/token", {});
+/** Thrown when the server says this suspect has already been called. */
+export class AlreadyCalled extends Error {}
+
+/** Starts the one call with this suspect; the server records it once the token is minted. */
+export async function getToken(suspectId: string) {
+  const res = await fetch("/api/token", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ suspectId }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
+  if (res.status === 409) throw new AlreadyCalled(data.error ?? "Already called");
+  if (!res.ok || !data.token) throw new Error(data.error ?? `/api/token failed (${res.status})`);
+  return data.token;
+}
+
+export const getCalls = () =>
+  fetch("/api/calls")
+    .then((r) => r.json() as Promise<{ called?: string[] }>)
+    .then((d) => d.called ?? []);
+
+export const resetCalls = () => post<{ ok: boolean }>("/api/reset", {});
 
 export const tts = (text: string, voiceId: string) =>
   post<{ audioContent: string }>("/api/tts", { text, voiceId });

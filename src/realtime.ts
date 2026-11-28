@@ -2,8 +2,7 @@ import { b64ToPcm, pcmToB64 } from "./audio";
 
 export type RtHandlers = {
   onAudio(pcm: Int16Array): void;
-  onAssistantText(delta: string): void;
-  onUserText(text: string): void;
+  /** The detective started talking: stop playback (barge-in). */
   onSpeechStart(): void;
   onResponseStart(): void;
   onResponseDone(): void;
@@ -13,13 +12,12 @@ export type RtHandlers = {
 
 type Cfg = { instructions: string; voice: string; model?: string };
 
-// Errors that are expected with push-to-talk (VAD may already have committed, nothing to cancel).
+// Errors that are expected with open-mic VAD (barge-in races, nothing to cancel).
 const BENIGN = /commit|empty|cancel|no active response|not active/i;
 
-/** Browser-side Inworld Realtime session (OpenAI-Realtime-compatible protocol). */
+/** Browser-side Inworld Realtime session (OpenAI-Realtime-compatible protocol), open mic. */
 export class Realtime {
   private ws!: WebSocket;
-  private responding = false;
 
   static connect(token: string, cfg: Cfg, h: RtHandlers): Promise<Realtime> {
     return new Promise((resolve, reject) => {
@@ -41,8 +39,8 @@ export class Realtime {
 
       ws.onerror = () => settle(() => reject(new Error("Couldn't reach the voice service")));
       ws.onclose = () => {
+        if (settled) h.onClose();
         settle(() => reject(new Error("Voice connection closed")));
-        h.onClose();
       };
       ws.onmessage = (m) => {
         const e = JSON.parse(m.data as string);
@@ -58,12 +56,11 @@ export class Realtime {
                 audio: {
                   input: {
                     format: { type: "audio/pcm", rate: 24000 },
-                    transcription: { model: "inworld/inworld-stt-1" },
-                    // Push-to-talk: we decide when to respond, VAD only commits audio.
+                    // Open mic: the suspect replies when the detective stops talking.
                     turn_detection: {
                       type: "semantic_vad",
-                      eagerness: "high",
-                      create_response: false,
+                      eagerness: "medium",
+                      create_response: true,
                       interrupt_response: true,
                     },
                   },
@@ -83,23 +80,14 @@ export class Realtime {
             settle(() => resolve(rt));
             break;
           case "response.created":
-            rt.responding = true;
             h.onResponseStart();
             break;
           case "response.done":
-            rt.responding = false;
             h.onResponseDone();
             break;
           case "response.output_audio.delta":
           case "response.audio.delta":
             if (e.delta) h.onAudio(b64ToPcm(e.delta));
-            break;
-          case "response.output_audio_transcript.delta":
-          case "response.audio_transcript.delta":
-            if (e.delta) h.onAssistantText(e.delta);
-            break;
-          case "conversation.item.input_audio_transcription.completed":
-            if (e.transcript?.trim()) h.onUserText(e.transcript.trim());
             break;
           case "input_audio_buffer.speech_started":
             h.onSpeechStart();
@@ -122,26 +110,17 @@ export class Realtime {
     this.send({ type: "input_audio_buffer.append", audio: pcmToB64(pcm) });
   }
 
-  clearAudio() {
-    this.send({ type: "input_audio_buffer.clear" });
+  /** Speak this line verbatim (the greeting). */
+  say(text: string) {
+    this.send({ type: "response.create", response: { instructions: `Say exactly this and nothing else: "${text}"` } });
   }
 
-  commitAndRespond() {
-    this.send({ type: "input_audio_buffer.commit" });
-    this.send({ type: "response.create" });
-  }
-
-  sendText(text: string) {
+  /** Hidden system note that steers the next reply; never spoken. */
+  nudge(text: string) {
     this.send({
       type: "conversation.item.create",
-      item: { type: "message", role: "user", content: [{ type: "input_text", text }] },
+      item: { type: "message", role: "system", content: [{ type: "input_text", text }] },
     });
-    this.send({ type: "response.create" });
-  }
-
-  /** Barge-in: stop the suspect mid-sentence. */
-  cancel() {
-    if (this.responding) this.send({ type: "response.cancel" });
   }
 
   close() {

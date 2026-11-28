@@ -1,15 +1,27 @@
-import { useSetAtom, useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef, useState } from "react";
-import { getToken } from "../api";
+import { AlreadyCalled, getToken } from "../api";
 import { Mic, Player } from "../audio";
 import { CASE, SUSPECT_LLM } from "../case";
-import { Realtime, type RtHandlers } from "../realtime";
+import { Realtime } from "../realtime";
 import { activeSuspectAtom, interviewedAtom, screenAtom, tabAtom } from "../state";
-import type { Evidence } from "../types";
-import { btnGhost, Icon, Img, label, Waveform } from "../ui";
+import { btnGhost, Confirm, Icon, Img, label, Waveform } from "../ui";
 
-type Line = { id: number; role: "you" | "them" | "note"; text: string };
-type Status = "connecting" | "ready" | "error";
+/** One call per suspect, this long. */
+export const CALL_SECONDS = 180;
+/** Seconds left when the warning shows and the suspect gets the hidden last-call hint. */
+export const WARN_AT = 30;
+
+type Phase =
+  | { k: "mic" } // asking for the microphone; the call isn't spent yet
+  | { k: "nomic" }
+  | { k: "dialing" }
+  | { k: "failed"; msg: string } // token never minted; the call isn't spent
+  | { k: "live" }
+  | { k: "ended" }
+  | { k: "dropped" };
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export default function Interview() {
   const activeId = useAtomValue(activeSuspectAtom);
@@ -17,308 +29,191 @@ export default function Interview() {
   const setTab = useSetAtom(tabAtom);
   const setInterviewed = useSetAtom(interviewedAtom);
   const suspect = CASE.suspects.find((s) => s.id === activeId) ?? CASE.suspects[0];
+  const first = suspect.name.split(" ")[0];
 
-  const [status, setStatus] = useState<Status>("connecting");
-  const [error, setError] = useState("");
-  const [banner, setBanner] = useState("");
-  const [micOk, setMicOk] = useState(true);
+  const [phase, setPhase] = useState<Phase>({ k: "mic" });
+  const [left, setLeft] = useState(CALL_SECONDS);
   const [speaking, setSpeaking] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [lines, setLines] = useState<Line[]>([]);
-  const [text, setText] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [player] = useState(() => new Player());
+  const [confirming, setConfirming] = useState(false);
 
   const rt = useRef<Realtime | null>(null);
-  const mic = useRef<Mic | null>(null);
-  const holding = useRef(false);
-  const pressedAt = useRef(0);
-  const nextId = useRef(0);
-  const themId = useRef<number | null>(null);
-  const youId = useRef<number | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const teardown = useRef<() => void>(() => {});
 
-  const add = (role: Line["role"], t: string) => {
-    const id = nextId.current++;
-    setLines((ls) => [...ls, { id, role, text: t }]);
-    return id;
+  const backToSuspects = () => {
+    setTab("suspects");
+    setScreen("hub");
   };
-  const patch = (id: number, fn: (t: string) => string) =>
-    setLines((ls) => ls.map((l) => (l.id === id ? { ...l, text: fn(l.text) } : l)));
+  const markCalled = () => setInterviewed((a) => (a.includes(suspect.id) ? a : [...a, suspect.id]));
 
-  useEffect(() => {
-    end.current?.scrollIntoView({ behavior: "smooth" });
-  }, [lines]);
+  /** Stop everything, show the end state briefly, return to the Suspects tab. */
+  const finish = (k: "ended" | "dropped") => {
+    teardown.current();
+    setPhase({ k });
+    setTimeout(backToSuspects, k === "ended" ? 1500 : 2000);
+  };
 
-  // connect (and reconnect on retry)
   useEffect(() => {
     let dead = false;
-    setStatus("connecting");
-    setError("");
+    const mic = new Mic();
+    const player = new Player();
     player.onChange = setSpeaking;
-
-    const handlers: RtHandlers = {
-      onAudio: (pcm) => player.push(pcm),
-      onAssistantText: (d) => {
-        if (themId.current === null) themId.current = add("them", "");
-        patch(themId.current, (t) => t + d);
-      },
-      onUserText: (t) => {
-        if (youId.current !== null) {
-          const id = youId.current;
-          youId.current = null;
-          patch(id, () => t);
-        } else add("you", t);
-      },
-      onSpeechStart: () => {},
-      onResponseStart: () => (themId.current = null),
-      onResponseDone: () => (themId.current = null),
-      onError: (m) => setBanner(m),
-      onClose: () => {},
+    teardown.current = () => {
+      dead = true;
+      rt.current?.close();
+      rt.current = null;
+      mic.stop();
+      player.stop();
+      player.onChange = () => {};
     };
 
     (async () => {
       try {
-        const m = new Mic();
-        m.onChunk = (pcm) => {
-          if (holding.current) rt.current?.appendAudio(pcm);
-        };
-        m.start()
-          .then(() => (dead ? m.stop() : (mic.current = m)))
-          .catch(() => setMicOk(false));
-        const { token } = await getToken();
+        await mic.start();
+      } catch {
+        if (!dead) setPhase({ k: "nomic" });
+        return;
+      }
+      if (dead) return;
+      setPhase({ k: "dialing" });
+
+      let token: string;
+      try {
+        token = await getToken(suspect.id);
+      } catch (e) {
+        if (dead) return;
+        mic.stop();
+        if (e instanceof AlreadyCalled) {
+          markCalled();
+          return finish("ended");
+        }
+        return setPhase({ k: "failed", msg: e instanceof Error ? e.message : String(e) });
+      }
+      markCalled(); // spent from here, whatever happens next
+      if (dead) return;
+
+      try {
         const r = await Realtime.connect(
           token,
           { instructions: suspect.prompt, voice: suspect.voice, model: SUSPECT_LLM },
-          handlers,
+          {
+            onAudio: (pcm) => player.push(pcm),
+            onSpeechStart: () => player.stop(),
+            onResponseStart: () => {},
+            onResponseDone: () => {},
+            onError: (m) => console.warn("voice:", m),
+            onClose: () => !dead && finish("dropped"),
+          },
         );
         if (dead) return r.close();
         rt.current = r;
-        setStatus("ready");
-      } catch (e) {
-        if (!dead) {
-          setError(e instanceof Error ? e.message : String(e));
-          setStatus("error");
-        }
+        mic.onChunk = (pcm) => r.appendAudio(pcm);
+        r.say(suspect.greeting);
+        setPhase({ k: "live" });
+      } catch {
+        if (!dead) finish("dropped");
       }
     })();
 
-    return () => {
-      dead = true;
-      rt.current?.close();
-      rt.current = null;
-      mic.current?.stop();
-      mic.current = null;
-      player.stop();
-    };
+    return () => teardown.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  }, []);
 
-  const press = () => {
-    if (status !== "ready" || !micOk || holding.current) return;
-    player.stop();
-    rt.current?.cancel();
-    holding.current = true;
-    pressedAt.current = Date.now();
-    setListening(true);
-  };
-  const release = () => {
-    if (!holding.current) return;
-    holding.current = false;
-    setListening(false);
-    if (Date.now() - pressedAt.current < 350) return rt.current?.clearAudio(); // accidental tap
-    youId.current = add("you", "…");
-    rt.current?.commitAndRespond();
-  };
-
-  // spacebar = push-to-talk
+  // countdown, only while the line is open
+  const live = phase.k === "live";
   useEffect(() => {
-    const typing = (e: KeyboardEvent) => ["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName);
-    const down = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.repeat || typing(e)) return;
-      e.preventDefault();
-      press();
-    };
-    const up = (e: KeyboardEvent) => e.code === "Space" && release();
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-    };
+    if (!live) return;
+    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, [live]);
+
+  useEffect(() => {
+    if (!live) return;
+    if (left === WARN_AT) rt.current?.nudge(suspect.lastCallHint);
+    if (left === 0) finish("ended");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, micOk]);
+  }, [left, live]);
 
-  const ask = (q: string) => {
-    if (status !== "ready" || !q.trim()) return;
-    player.stop();
-    rt.current?.cancel();
-    add("you", q.trim());
-    rt.current?.sendText(q.trim());
-  };
-
-  const present = (ev: Evidence) => {
-    if (status !== "ready") return;
-    player.stop();
-    rt.current?.cancel();
-    add("note", `You presented: ${ev.name}`);
-    rt.current?.sendText(
-      `[The detective places this evidence in front of you: ${ev.name} — ${ev.description} React to it, in character.]`,
-    );
-  };
-
-  const leave = () => {
-    setInterviewed((a) => (a.includes(suspect.id) ? a : [...a, suspect.id]));
-    setTab("suspects");
-    setScreen("hub");
-  };
-
-  const caption =
-    status === "connecting"
-      ? "Connecting…"
-      : status === "error"
-        ? "Connection lost"
-        : listening
-          ? "Listening…"
-          : speaking
-            ? `${suspect.name.split(" ")[0]} is speaking…`
-            : micOk
-              ? "Hold to speak (or press space)"
-              : "Mic unavailable — type below";
+  const status =
+    phase.k === "mic"
+      ? "Checking microphone…"
+      : phase.k === "dialing"
+        ? "Calling…"
+        : phase.k === "ended"
+          ? "Call ended"
+          : phase.k === "dropped"
+            ? "Line dropped"
+            : phase.k === "live"
+              ? speaking
+                ? `${first} is speaking…`
+                : "On call"
+              : "";
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {/* portrait */}
-      <div className="relative h-52 shrink-0">
-        <Img src={suspect.image} alt={suspect.name} className="h-full w-full" />
-        <div className="absolute inset-0 bg-linear-to-t from-night via-night/20 to-black/40" />
-        {speaking && <div className="pointer-events-none absolute inset-0 animate-pulse ring-2 ring-inset ring-signal" />}
-        <button
-          onClick={leave}
-          className="absolute right-4 top-12 rounded-full bg-black/50 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest backdrop-blur"
+      <Img src={suspect.image} alt={suspect.name} className="absolute inset-0 h-full w-full" />
+      <div className="absolute inset-0 bg-linear-to-b from-black/60 via-night/10 to-night" />
+      {speaking && <div className="pointer-events-none absolute inset-0 animate-pulse ring-2 ring-inset ring-signal" />}
+
+      <div className="relative flex flex-col items-center pt-6 text-center">
+        <p className={label}>{suspect.role}</p>
+        <h2 className="mt-1 font-display text-3xl font-bold">{suspect.name}</h2>
+        <p
+          className={`mt-2 font-mono text-2xl tabular-nums ${live && left <= WARN_AT ? "text-blood-bright" : "text-parchment"}`}
+          aria-label="Time left on this call"
         >
-          End interview
-        </button>
-        <div className="absolute inset-x-5 bottom-2 flex items-end justify-between">
-          <div>
-            <p className={label}>{suspect.role}</p>
-            <h2 className="font-display text-2xl font-bold">{suspect.name}</h2>
-          </div>
-          {speaking && <Waveform />}
-        </div>
+          {mmss(left)}
+        </p>
+        <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-fog">{status}</p>
       </div>
 
-      {/* transcript */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-2">
-        {status === "error" && (
-          <div className="rounded-xl border border-blood-bright/60 bg-blood/20 p-3 text-sm">
-            <p>{error || "Line's bad, detective."}</p>
-            <button className={`${btnGhost} mt-2 h-9`} onClick={() => setAttempt((a) => a + 1)}>
-              Retry
-            </button>
-          </div>
+      <div className="relative mt-auto flex flex-col items-center gap-4 px-6 pb-10">
+        {live && left <= WARN_AT && left > 0 && (
+          <p className="animate-rise rounded-full bg-blood/80 px-4 py-2 text-sm">30 seconds left on this call.</p>
         )}
-        {banner && (
-          <button onClick={() => setBanner("")} className="rounded-lg bg-blood/20 px-3 py-2 text-left text-xs text-blood-bright">
-            {banner}
-          </button>
-        )}
-        {lines.length === 0 && status === "ready" && (
-          <p className="m-auto max-w-[28ch] text-center text-sm text-fog">
-            {suspect.name} is waiting. Hold the button and ask your first question, or pick one below.
-          </p>
-        )}
-        {lines.map((l) =>
-          l.role === "note" ? (
-            <p key={l.id} className="text-center font-mono text-[11px] uppercase tracking-widest text-brass">
-              {l.text}
-            </p>
-          ) : (
-            <p
-              key={l.id}
-              className={`max-w-[85%] animate-rise rounded-2xl px-3.5 py-2 text-sm ${
-                l.role === "you" ? "ml-auto rounded-br-sm bg-brass text-ink" : "rounded-bl-sm bg-charcoal"
-              }`}
-            >
-              {l.text || "…"}
-            </p>
-          ),
-        )}
-        <div ref={end} />
-      </div>
 
-      {/* controls */}
-      <div className="shrink-0 border-t border-slate bg-charcoal/90 pb-6 pt-2">
-        <div className="flex gap-2 overflow-x-auto px-4 pb-2">
-          {suspect.openers.map((o) => (
-            <button
-              key={o}
-              onClick={() => ask(o)}
-              disabled={status !== "ready"}
-              className="shrink-0 rounded-full border border-slate px-3 py-1.5 text-xs text-parchment disabled:opacity-40"
-            >
-              {o}
-            </button>
-          ))}
-        </div>
+        {phase.k === "nomic" && (
+          <Notice text="Microphone needed for the call. Allow it and try again. Your call hasn't been used." onBack={backToSuspects} />
+        )}
+        {phase.k === "failed" && (
+          <Notice text={`Couldn't place the call: ${phase.msg}. Your call hasn't been used.`} onBack={backToSuspects} />
+        )}
 
-        <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2">
-          <span className="shrink-0 font-mono text-[10px] uppercase tracking-widest text-fog">Present</span>
-          {CASE.evidence.map((ev) => (
-            <button
-              key={ev.id}
-              onClick={() => present(ev)}
-              disabled={status !== "ready"}
-              title={ev.name}
-              className="shrink-0 rounded-sm bg-parchment p-0.5 transition active:scale-95 disabled:opacity-40"
-            >
-              <Img src={ev.image} alt={ev.name} className="size-10" />
-            </button>
-          ))}
-        </div>
+        {speaking && <Waveform />}
 
-        <div className="flex flex-col items-center gap-1.5 pt-1">
+        {(phase.k === "dialing" || live) && (
           <button
-            aria-label="Hold to speak"
-            disabled={status !== "ready" || !micOk}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              press();
-            }}
-            onPointerUp={release}
-            onPointerCancel={release}
-            onContextMenu={(e) => e.preventDefault()}
-            className={`relative grid size-24 touch-none select-none place-items-center rounded-full text-ink transition disabled:opacity-40 ${
-              listening
-                ? "scale-110 bg-blood-bright text-parchment"
-                : "bg-brass shadow-[0_0_24px_rgba(201,162,39,.35)]"
-            }`}
+            aria-label="Hang up"
+            onClick={() => (live ? setConfirming(true) : finish("ended"))}
+            className="grid size-18 place-items-center rounded-full bg-blood-bright text-parchment shadow-[0_0_24px_rgba(192,57,43,.45)] transition active:scale-95"
           >
-            {listening && <span className="absolute inset-0 animate-ring rounded-full bg-blood-bright/60" />}
-            <Icon name="mic" className="relative size-9" />
+            <Icon name="phone" className="size-8 rotate-[135deg]" />
           </button>
-          <p className="font-mono text-[11px] uppercase tracking-widest text-fog">{caption}</p>
-        </div>
-
-        <form
-          className="flex gap-2 px-4 pt-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            ask(text);
-            setText("");
-          }}
-        >
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Type instead…"
-            className="h-10 min-w-0 flex-1 rounded-full border border-slate bg-night px-4 text-sm placeholder:text-fog"
-          />
-          <button className={`${btnGhost} h-10 px-4`} disabled={status !== "ready" || !text.trim()}>
-            Ask
-          </button>
-        </form>
+        )}
       </div>
+
+      {confirming && (
+        <Confirm
+          title={`End call? You can't call ${first} again.`}
+          confirm="End call"
+          cancel="Keep talking"
+          onConfirm={() => {
+            setConfirming(false);
+            finish("ended");
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Notice({ text, onBack }: { text: string; onBack: () => void }) {
+  return (
+    <div className="w-full rounded-xl border border-blood-bright/60 bg-blood/30 p-4 text-sm backdrop-blur">
+      <p>{text}</p>
+      <button className={`${btnGhost} mt-3 h-10 w-full`} onClick={onBack}>
+        Back to suspects
+      </button>
     </div>
   );
 }

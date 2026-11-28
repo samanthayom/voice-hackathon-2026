@@ -16,8 +16,12 @@ export type Suspect = {
   /** Inworld voice name */
   voice: string;
   bio: string;
-  /** Starter questions shown as chips */
-  openers: string[];
+  /** Quote shown on the suspect card */
+  oneLiner: string;
+  /** First line spoken, verbatim, when the call connects */
+  greeting: string;
+  /** Hidden system note sent with 30 seconds left on the call */
+  lastCallHint: string;
   /** Hidden system prompt for the Realtime session */
   prompt: string;
 };

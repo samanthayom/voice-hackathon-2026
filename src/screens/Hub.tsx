@@ -1,9 +1,11 @@
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getCalls } from "../api";
+import { unlockAudio } from "../audio";
 import { CASE } from "../case";
 import { activeSuspectAtom, interviewedAtom, notesAtom, screenAtom, tabAtom, type Tab } from "../state";
-import type { Evidence } from "../types";
-import { btnPrimary, Icon, Img, label, type IconName } from "../ui";
+import type { Evidence, Suspect } from "../types";
+import { btnPrimary, Confirm, Icon, Img, label, type IconName } from "../ui";
 
 const TABS: { id: Tab; name: string; icon: IconName }[] = [
   { id: "evidence", name: "Evidence", icon: "search" },
@@ -96,36 +98,54 @@ function EvidenceTab() {
 function SuspectsTab() {
   const setScreen = useSetAtom(screenAtom);
   const setActive = useSetAtom(activeSuspectAtom);
-  const interviewed = useAtomValue(interviewedAtom);
+  const [interviewed, setInterviewed] = useAtom(interviewedAtom);
+  const [asking, setAsking] = useState<Suspect | null>(null);
+
+  // The server is the source of truth for who has been called (survives refresh / new tab).
+  useEffect(() => {
+    getCalls()
+      .then((ids) => setInterviewed((a) => [...new Set([...a, ...ids])]))
+      .catch(() => {});
+  }, [setInterviewed]);
+
+  const call = (s: Suspect) => {
+    unlockAudio();
+    setAsking(null);
+    setActive(s.id);
+    setScreen("interview");
+  };
+
   return (
     <div className="flex flex-col gap-5 pt-2">
-      {CASE.suspects.map((s) => (
-        <div key={s.id} className="overflow-hidden rounded-2xl border border-slate bg-charcoal">
-          <div className="relative">
-            <Img src={s.image} alt={s.name} className="aspect-[4/3] w-full" />
-            <div className="absolute inset-0 bg-linear-to-t from-charcoal via-transparent to-transparent" />
-            {interviewed.includes(s.id) && (
-              <span className="absolute right-3 top-3 -rotate-6 rounded border-2 border-blood-bright px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-blood-bright">
-                Interviewed
-              </span>
-            )}
+      {CASE.suspects.map((s) => {
+        const done = interviewed.includes(s.id);
+        return (
+          <div key={s.id} className="overflow-hidden rounded-2xl border border-slate bg-charcoal">
+            <div className="relative">
+              <Img src={s.image} alt={s.name} className="aspect-[4/3] w-full" />
+              <div className="absolute inset-0 bg-linear-to-t from-charcoal via-transparent to-transparent" />
+            </div>
+            <div className="p-4">
+              <p className={label}>{s.role}</p>
+              <h3 className="font-display text-2xl font-bold">{s.name}</h3>
+              <p className="mt-1 text-sm italic text-fog">“{s.oneLiner}”</p>
+              <button className={`${btnPrimary} mt-4 w-full`} disabled={done} onClick={() => setAsking(s)}>
+                {done ? "Call ended · No calls left" : `Call ${s.name.split(" ")[0]}`}
+              </button>
+            </div>
           </div>
-          <div className="p-4">
-            <p className={label}>{s.role}</p>
-            <h3 className="font-display text-2xl font-bold">{s.name}</h3>
-            <p className="mt-1 text-sm text-fog">{s.bio}</p>
-            <button
-              className={`${btnPrimary} mt-4 w-full`}
-              onClick={() => {
-                setActive(s.id);
-                setScreen("interview");
-              }}
-            >
-              Interview
-            </button>
-          </div>
-        </div>
-      ))}
+        );
+      })}
+
+      {asking && (
+        <Confirm
+          title={`You only get one call with ${asking.name}. Ready?`}
+          confirm="Call now"
+          cancel="Not yet"
+          onConfirm={() => call(asking)}
+          onCancel={() => setAsking(null)}
+        />
+      )}
     </div>
   );
 }

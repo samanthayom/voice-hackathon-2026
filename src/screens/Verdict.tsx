@@ -1,6 +1,6 @@
 import { useAtom, useSetAtom } from "jotai";
 import { useEffect } from "react";
-import { tts } from "../api";
+import { resetCalls, tts } from "../api";
 import { playClip } from "../audio";
 import { CASE } from "../case";
 import { interviewedAtom, screenAtom, tabAtom, verdictAtom } from "../state";
@@ -41,6 +41,7 @@ export default function Verdict() {
   if (!v) return null;
 
   const playAgain = () => {
+    void resetCalls().catch(() => {});
     setVerdict(null);
     setInterviewed([]);
     setTab("evidence");

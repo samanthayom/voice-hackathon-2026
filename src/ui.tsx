@@ -45,6 +45,42 @@ export function Icon({ name, className = "size-6" }: { name: IconName; className
 }
 
 /** Phone chrome: bezel, notch, status bar. Screens render inside, below the status bar. */
+/** Bottom-sheet confirmation, e.g. before spending a call. */
+export function Confirm({
+  title,
+  confirm,
+  cancel,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  confirm: string;
+  cancel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="absolute inset-0 z-30 flex items-end bg-black/70" onClick={onCancel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full animate-rise rounded-t-3xl border-t border-slate bg-charcoal p-6 pb-9"
+      >
+        <p className="font-display text-xl font-bold leading-snug">{title}</p>
+        <div className="mt-5 flex flex-col gap-2">
+          <button className={btnPrimary} onClick={onConfirm}>
+            {confirm}
+          </button>
+          <button className={btnGhost} onClick={onCancel}>
+            {cancel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Phone({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-full place-items-center p-4 max-sm:p-0">
