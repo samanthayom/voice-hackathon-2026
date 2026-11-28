@@ -1,4 +1,5 @@
 import { SOLUTION } from "../src/solution";
+import { elevenReport, elevenTts } from "./eleven";
 
 interface Env {
   /** Standard key: TTS and STT. */
@@ -6,6 +7,7 @@ interface Env {
   /** Realtime-only key: voice-to-voice (browser Realtime session tokens). */
   INWORLD_API_KEY_REALTIME?: string;
   OPENAI_API_KEY: string;
+  ELEVEN_LABS_API_KEY: string;
 }
 
 const json = (data: unknown, status = 200) =>
@@ -90,11 +92,14 @@ export default {
           ok: true,
           // booleans only, never the values
           keys: { inworld: !!env.INWORLD_API_KEY, inworldRealtime: !!env.INWORLD_API_KEY_REALTIME, openai: !!env.OPENAI_API_KEY },
+          eleven: !!env.ELEVEN_LABS_API_KEY,
         });
       if (req.method === "POST") {
         if (pathname === "/api/token") return await token(env);
         if (pathname === "/api/tts") return await tts(env, req);
         if (pathname === "/api/judge") return await judge(env, req);
+        if (pathname === "/api/eleven/tts") return await elevenTts(env, req);
+        if (pathname === "/api/eleven/report") return await elevenReport(env, req);
       }
     } catch (e) {
       return json({ error: String(e) }, 500);
