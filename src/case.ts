@@ -10,34 +10,116 @@ export const SUSPECT_LLM: string | undefined = undefined;
 const RULES =
   "Stay in character. Never reveal you are an AI. Answer in 1-3 short spoken sentences. Never confess outright unless confronted with decisive evidence.";
 
+// Evidence copy follows story/story-bible.md §8 (source of truth) and story/game-assets.md §6.
+// Images: output/imagegen/demo-day -> public/img/evidence via `pnpm evidence:img`.
+// Voice note audio: ElevenLabs via `pnpm evidence:audio`.
+// key_fact / points_to stay out of client data on purpose (never shown to the player).
 const evidence: Evidence[] = [
   {
-    id: "lanyard",
-    name: "Torn Speaker Lanyard",
-    description: "A VIP speaker lanyard, snapped and stained, found beside the body.",
-    context: "Only the three finalists were issued gold lanyards.",
-    image: "/img/lanyard.png",
+    id: "ev_01",
+    name: "The Kaya Toast",
+    type: "Physical",
+    summary: "Found beside the victim in Pod 3.",
+    description:
+      "Half-eaten kaya toast, found in Pod 3 beside the victim. A sticky note says: “Daniel, fuel for tomorrow, the team”, with a drawing of a flexed arm. Written in block capitals, and the handwriting can't be identified.",
+    note: {
+      label: "Lab result",
+      text: "A large amount of smooth peanut butter was stirred into the kaya. Not trace contamination. No chilli, lemongrass or satay spices, so it isn't satay sauce.",
+    },
+    image: "/img/evidence/kaya-toast.jpg",
   },
   {
-    id: "usb",
-    name: "Cracked Pitch Clicker",
-    description: "A presentation clicker with a cracked casing and dried blood on one end.",
-    context: "Registered to Maya Okafor's pitch deck.",
-    image: "/img/clicker.png",
+    id: "ev_02",
+    name: "The Satay Receipt",
+    type: "Document",
+    summary: "Paid on Jason Lim's corporate card.",
+    description:
+      "Lau Pa Sat, Thursday 9:15pm, paid by J. Lim's corporate card: 40 sticks of satay with extra peanut sauce.",
+    note: { label: "Police note", text: "The leftover sauce was found in the pantry fridge." },
+    attachments: [
+      {
+        kind: "receipt",
+        shop: "Lau Pa Sat",
+        when: "Thu 9:15pm",
+        items: [
+          { item: "Satay x40", price: "S$56.00" },
+          { item: "Extra peanut sauce", price: "S$3.00" },
+        ],
+        total: "S$59.00",
+        paidBy: "Banyan Peak Ventures (J. Lim)",
+      },
+    ],
+    image: "/img/evidence/satay-receipt.jpg",
   },
   {
-    id: "note",
-    name: "Crumpled Term Sheet",
-    description: "A term sheet with the victim's signature scratched out.",
-    context: "The investment would have ended Daniel's equity stake.",
-    image: "/img/termsheet.png",
+    id: "ev_03",
+    name: "Jason's Voice Note",
+    type: "Audio",
+    summary: "Sent to Daniel at 10:40pm. Tap to play.",
+    description:
+      "Voice note from Jason Lim to the victim, Thursday 10:40pm. Recovered from Daniel's phone. The victim didn't reply.",
+    audio: {
+      src: "/audio/jason-voice-note.mp3",
+      duration: "0:14",
+      transcript:
+        "Daniel. Daniel, listen to me. You tell the other investors, you post anything, you're finished in this town. You hear me? Finished. Nobody will ever touch VoxLoop again. Think very carefully, bro.",
+    },
+    image: "/img/evidence/jason-voice-note.jpg",
   },
   {
-    id: "badge",
-    name: "Backstage Door Log",
-    description: "A door log showing a badge swipe at 8:52 PM, eight minutes before the body was found.",
-    context: "Badge ID belongs to a finalist.",
-    image: "/img/doorlog.png",
+    id: "ev_04",
+    name: "The Access Log",
+    type: "Digital",
+    summary: "Every door, every keycard, all night.",
+    description:
+      "LaunchLab's keycard log for every door, Thursday 9pm to Friday 7am, with a card payment from the 24-hour kopitiam downstairs.",
+    note: {
+      label: "Police note",
+      text: "The floor was booked out to VoxLoop. No other entries all night until the cleaner at 7:02am. The side entrance logs entries only, not exits.",
+    },
+    attachments: [
+      {
+        kind: "log",
+        title: "Access log · all doors · Thu 9pm to Fri 7am",
+        columns: ["Time", "Name", "Door", "Dir"],
+        rows: [
+          ["10:02pm", "P. NAIR", "Main entrance", "OUT"],
+          ["11:03pm", "J. LIM", "Main entrance", "OUT"],
+          ["11:41pm", "P. NAIR", "Side entrance", "IN"],
+        ],
+      },
+      {
+        kind: "receipt",
+        shop: "Kopitiam (ground floor)",
+        when: "11:35pm",
+        items: [{ item: "Kaya toast x1" }],
+        paidBy: "Card ending 4417 · P. Nair",
+        footnote: "The stall confirms it was the only kaya toast sold between 10pm and 1am.",
+      },
+    ],
+    image: "/img/evidence/access-log.jpg",
+  },
+  {
+    id: "ev_05",
+    name: "The Email to the Lawyer",
+    type: "Digital",
+    summary: "Found on VoxLoop's shared demo laptop.",
+    description:
+      "Sent from VoxLoop's shared demo laptop, which both founders use for rehearsals. The email was left logged in.",
+    attachments: [
+      {
+        kind: "email",
+        from: "Daniel Koh",
+        to: "Gerald Wong, Wong & Partners",
+        sent: "Tuesday, 9:40pm",
+        subject: "Priya — next steps",
+        body: [
+          "Gerald, as discussed, please proceed with removing Priya as co-founder on Monday, after Demo Day. Trigger the clawback on her unvested shares. The engine is stable now and we can hire to maintain it. Keep this between us until it's done.",
+          "— D",
+        ],
+      },
+    ],
+    image: "/img/evidence/email-lawyer.jpg",
   },
 ];
 
@@ -67,14 +149,14 @@ const suspects: Suspect[] = [
 ];
 
 export const CASE = {
-  title: "Demo Day Murder",
+  title: "Demo Day",
   inspector: {
     name: "DI Hargreave",
     image: "/img/inspector.png",
     voice: INSPECTOR_VOICE,
     look: "a weathered British detective inspector in his late 50s, rumpled trench coat, grey stubble, sharp tired eyes",
   },
-  victim: "Alex Moreau, Founder",
+  victim: "Daniel Koh",
   introMessages: [
     "Detective. DI Hargreave here.",
     "A founder was found dead backstage at Demo Day an hour ago.",

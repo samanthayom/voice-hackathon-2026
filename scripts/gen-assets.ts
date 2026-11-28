@@ -15,8 +15,6 @@ const STYLE =
   "stylized 3D life-simulation video game character render, soft cinematic lighting, warm brass key light with cool blue rim light, modern London noir, rainy night, shallow depth of field, rich detail, dark moody background, no text, no watermark";
 
 const portrait = (look: string) => `waist-up portrait of ${look}, facing camera, 4:5 framing, ${STYLE}`;
-const evidence = (what: string) =>
-  `${what} on a dark wooden evidence table, single overhead spotlight, evidence marker tent card, 3/4 top-down view, ${STYLE}`;
 
 type Img = { file: string; prompt: string; size: "1024x1024" | "1024x1536" };
 const images: Img[] = [
@@ -26,11 +24,7 @@ const images: Img[] = [
     prompt: portrait(s.look ?? `${s.name}, ${s.role}`),
     size: "1024x1024" as const,
   })),
-  ...CASE.evidence.map((e) => ({
-    file: e.id,
-    prompt: evidence(`${e.name}: ${e.description}`),
-    size: "1024x1024" as const,
-  })),
+  // Evidence art is hand-generated: output/imagegen/demo-day -> `pnpm evidence:img`
   {
     file: "bg",
     prompt: `moody empty startup demo-day stage backstage at night, rain on tall windows, neon glow, no people, ${STYLE}`,

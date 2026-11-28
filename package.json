@@ -7,7 +7,9 @@
     "build": "pnpm run typecheck && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "deploy": "pnpm run build && wrangler deploy",
-    "assets": "tsx --env-file=.env scripts/gen-assets.ts"
+    "assets": "tsx --env-file=.env scripts/gen-assets.ts",
+    "evidence:img": "sh scripts/import-evidence.sh",
+    "evidence:audio": "node --env-file=.env scripts/gen-voice-note.ts"
   },
   "dependencies": {
     "jotai": "^3.0.2",
