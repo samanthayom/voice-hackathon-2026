@@ -73,3 +73,6 @@ Thumbs.db
 .wrangler/
 dist/
 .pnpm-store/
+
+# Vercel
+.vercel

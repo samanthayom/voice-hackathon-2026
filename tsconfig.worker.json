@@ -1,13 +1,13 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["@cloudflare/workers-types"]
+    "types": []
   },
-  "include": ["worker", "src/case.ts", "src/solution.ts", "src/types.ts"]
+  "include": ["api", "worker", "src/case.ts", "src/solution.ts", "src/types.ts"]
 }

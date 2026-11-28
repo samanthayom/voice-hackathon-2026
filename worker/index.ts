@@ -100,8 +100,8 @@ async function judge(env: Env, req: Request) {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(req.url);
+  /** `pathname` lets the Vercel entry (api/index.ts) pass the original path after its rewrite. */
+  async fetch(req: Request, env: Env, pathname = new URL(req.url).pathname): Promise<Response> {
     try {
       if (pathname === "/api/health")
         return json({

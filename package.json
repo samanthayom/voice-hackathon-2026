@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "pnpm run typecheck && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
-    "deploy": "pnpm run build && wrangler deploy",
+    "deploy": "vercel deploy --prod",
     "inspector-audio": "node --env-file=.env --import tsx scripts/gen-inspector-audio.ts",
     "test": "node --import tsx --test test/*.test.ts",
     "assets": "tsx --env-file=.env scripts/gen-assets.ts",
@@ -19,8 +19,6 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.70.2",
-    "@cloudflare/workers-types": "5.20261127.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -28,7 +26,6 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0",
-    "wrangler": "4.168.0"
+    "vite": "^8.4.0"
   }
 }
