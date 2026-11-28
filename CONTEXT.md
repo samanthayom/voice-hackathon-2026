@@ -13,7 +13,7 @@ A voice-driven murder-mystery browser game built for a Voice AI hackathon (2-hou
 | Full flow Start -> Lock -> Messages -> Call -> Hub -> Interview -> Report -> Verdict | Built, typechecks |
 | Inworld Realtime connection + suspect replies | Verified live with the dedicated Realtime key (`/api/token` -> session token -> WebSocket); first audio ~0.68 s on the default model |
 | Case content (`src/case.ts`) | PLACEHOLDER case (Maya / Daniel / Alex Moreau). Real script pending from the user |
-| Push-to-talk with a real mic | NOT verified (preview browser had no mic) |
+| Suspect calls (open mic, 3 min, one per suspect) | Server rule and suspect behaviour verified; open mic in a real browser NOT verified |
 | `/api/judge` end to end (STT + LLM) | NOT verified |
 | `/api/tts` from the Worker in production | NOT verified |
 | `pnpm assets` (portraits, evidence art, intro mp3) | NOT run; needs user keys. Missing art = gradient placeholders; missing audio = live TTS, then timed captions |
@@ -27,8 +27,7 @@ A voice-driven murder-mystery browser game built for a Voice AI hackathon (2-hou
 | Inspector | NPC who briefs the player and speaks the verdict (voice Clive) | `CASE.inspector`, `INSPECTOR_VOICE` |
 | Suspect | Interviewable NPC with hidden `prompt`, `openers`, `voice`, `look` | `src/types.ts`, `src/case.ts` |
 | Evidence / Exhibit | Item in the case file with name, description, context, image | `CASE.evidence` |
-| Interview | Live voice session with one suspect | `src/screens/Interview.tsx` |
-| Present (evidence) | Player shows an exhibit mid-interview; suspect reacts | `Interview.tsx`, `realtime.ts` |
+| Interview / Call | One 3-minute open-mic voice call per suspect; portrait, timer, hang-up only | `src/screens/Interview.tsx` |
 | Notes | Player's free text, persisted in localStorage (`ddm-notes`) | `notesAtom` in `src/state.ts` |
 | Report | The player's single spoken answer: who / weapon / how / why | `src/screens/Report.tsx` |
 | Solution | Hidden ground truth. Server-side only | `SOLUTION` in `src/solution.ts`, imported only by `worker/index.ts` |
@@ -38,7 +37,7 @@ A voice-driven murder-mystery browser game built for a Voice AI hackathon (2-hou
 | Screen | Top-level view, switched by `screenAtom` (no router) | `Screen` in `src/types.ts` |
 | Tab | Case File hub tab: evidence, suspects, notes, report | `Tab`, `tabAtom` in `src/state.ts` |
 | Intro call | Scripted inspector briefing: mp3 + captions | `Call.tsx`, `CASE.introCall` |
-| Push-to-talk | Mic streams only while button/Space is held; release sends commit + `response.create` | `Interview.tsx`, `audio.ts` `Mic` |
+| Called suspects | Signed session cookie; `/api/token` refuses a second call; `/api/reset` or `?reset` clears it | `worker/calls.ts` |
 | Session token | Short-lived Inworld token minted by the Worker for the browser | `POST /api/token` |
 | Realtime session | Browser WebSocket to Inworld Realtime, one per interview | `Realtime` class in `src/realtime.ts` |
 
@@ -64,7 +63,7 @@ A voice-driven murder-mystery browser game built for a Voice AI hackathon (2-hou
 
 - **No router, tRPC, TanStack, DB.** One `screenAtom` switch and 4 routes. 2-hour budget.
 - **Browser talks to Inworld Realtime directly** (token from `/api/token`) instead of a Worker WebSocket proxy: lower latency, less code, key never leaves the server.
-- **Push-to-talk, VAD does not auto-reply** (`create_response: false`). App sends commit + `response.create` on release. Mic only streams while held. Avoids cut-offs and noise triggering replies.
+- **Open mic, VAD replies** (`create_response: true`, `interrupt_response: true`). Greeting via `response.create` instructions; 30-seconds-left hint via a hidden `system` item.
 - **Suspect LLM `model` omitted** (`SUSPECT_LLM = undefined`): Inworld default router gave ~0.7 s to first audio, the fastest. `openai/gpt-4o-mini` works (~0.95 s). `openai/gpt-4.1-nano` and explicit `google-ai-studio/gemini-2.5-flash` are refused ("not available on your plan"). Verified Nov 2026 on this account.
 - **TTS**: `inworld-tts-2` and `inworld-tts-2-flash` both work. Worker `/api/tts` uses `inworld-tts-2`.
 - **Reports sent as WAV**: Inworld STT does not list WebM, so the browser records raw PCM and encodes 24 kHz mono WAV (`wavB64` in `src/audio.ts`).
