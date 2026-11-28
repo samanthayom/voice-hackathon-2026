@@ -25,7 +25,8 @@ Prereqs: Node 20+, pnpm.
 ```bash
 pnpm install
 # create .env with your keys:
-#   INWORLD_API_KEY=...   (base64 key from the Inworld portal)
+#   INWORLD_API_KEY=...            (Standard key: TTS + STT)
+#   INWORLD_API_KEY_REALTIME=...   (Realtime-only key: suspect voice sessions)
 #   OPENAI_API_KEY=...
 cp .env .dev.vars         # the local Worker reads .dev.vars
 pnpm dev                  # http://localhost:5173
@@ -35,6 +36,8 @@ pnpm assets               # once: generate portraits, evidence art, intro audio
 Other scripts: `pnpm build` (typecheck + build), `pnpm typecheck`, `pnpm deploy` (build + `wrangler deploy`).
 
 `.env` and `.dev.vars` are gitignored. Keys stay server-side.
+
+**Two Inworld keys.** Inworld issues a *Standard* key (TTS, STT, LLM) and a *Realtime-only* key (Realtime API only; smaller blast radius if leaked). `/api/token` mints the browser's Realtime session token from `INWORLD_API_KEY_REALTIME` (falls back to `INWORLD_API_KEY`). `/api/tts` and `/api/judge` use `INWORLD_API_KEY`. `GET /api/health` reports which keys are loaded (booleans only).
 
 ## Project structure
 
@@ -60,7 +63,7 @@ openspec/          specs, design and tasks for the build
 
 - **Edit the case** in `src/case.ts`: `introMessages`, `introCall`, `evidence`, `suspects` (hidden `prompt`, `openers`, `look`, `voice`), `inspector`; put the hidden answer in `src/solution.ts`. Re-run `pnpm assets` afterwards. The shipped case is a placeholder.
 - **Voices**: inspector `INSPECTOR_VOICE` (Clive); per-suspect `voice` (Ashley, Timothy).
-- **`SUSPECT_LLM`**: `undefined` uses Inworld's default router (fastest, ~0.7 s to first audio in our tests). `openai/gpt-4o-mini` also works. Some models (e.g. `openai/gpt-4.1-nano`) may not be enabled on your plan.
+- **`SUSPECT_LLM`**: `undefined` uses Inworld's default router (fastest, ~0.7 s to first audio in our tests). `openai/gpt-4o-mini` also works. Some models (e.g. `openai/gpt-4.1-nano`, explicit `google-ai-studio/gemini-2.5-flash`) are refused on our current Inworld account. This is a billing/plan limit, not a key problem (same result with the Realtime key). Adding a billing method and credits in the Inworld Portal may unlock them.
 
 ## How voice works
 
@@ -71,7 +74,7 @@ openspec/          specs, design and tasks for the build
 ## Deploy
 
 1. `pnpm build` to check it compiles.
-2. ChatGPT Sites (requires Plus/Pro/Business): deploy the project through ChatGPT/Codex, add `INWORLD_API_KEY` and `OPENAI_API_KEY` as secrets, then set the site to public (private by default).
+2. ChatGPT Sites (requires Plus/Pro/Business): deploy the project through ChatGPT/Codex, add `INWORLD_API_KEY`, `INWORLD_API_KEY_REALTIME` and `OPENAI_API_KEY` as secrets, then set the site to public (private by default).
 3. Fallback: `pnpm deploy` to Cloudflare Workers (needs `wrangler login` and the two secrets via `wrangler secret put`).
 
 ## Troubleshooting
@@ -79,7 +82,8 @@ openspec/          specs, design and tasks for the build
 - **Mic does not work**: allow microphone permission; browsers require HTTPS (or localhost) for mic access.
 - **"This model is currently not available on your plan"**: set `SUSPECT_LLM` back to `undefined` in `src/case.ts`.
 - **Gray gradients instead of art / live voice instead of recordings**: run `pnpm assets`.
-- **502 from `/api/*`**: an API key is wrong or missing; recheck `.dev.vars` (local) or the deployed secrets, then restart `pnpm dev`.
+- **502 from `/api/*`**: an API key is wrong or missing; recheck `.dev.vars` (local) or the deployed secrets, then restart `pnpm dev`. Open `/api/health` to see which of the three keys the Worker loaded.
+- **Interview stuck on "Connecting" / token errors**: the Realtime key must be a *Realtime-only* or Standard key from the same Inworld workspace; an expired session token (`token_expired`) just needs a fresh interview.
 
 ## Credits
 

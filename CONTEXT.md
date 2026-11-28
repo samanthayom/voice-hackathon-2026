@@ -11,7 +11,7 @@ A voice-driven murder-mystery browser game built for a Voice AI hackathon (2-hou
 | Area | State |
 |---|---|
 | Full flow Start -> Lock -> Messages -> Call -> Hub -> Interview -> Report -> Verdict | Built, typechecks |
-| Inworld Realtime connection + suspect replies | Verified live (account test) |
+| Inworld Realtime connection + suspect replies | Verified live with the dedicated Realtime key (`/api/token` -> session token -> WebSocket); first audio ~0.68 s on the default model |
 | Case content (`src/case.ts`) | PLACEHOLDER case (Maya / Daniel / Alex Moreau). Real script pending from the user |
 | Push-to-talk with a real mic | NOT verified (preview browser had no mic) |
 | `/api/judge` end to end (STT + LLM) | NOT verified |
@@ -70,7 +70,8 @@ A voice-driven murder-mystery browser game built for a Voice AI hackathon (2-hou
 - **Intro call is pre-rendered** (`scripts/gen-assets.ts` -> `public/audio/`), with live TTS then timed captions as fallbacks.
 - **Judge**: `gpt-4.1-mini` JSON mode. `solved = who correct AND (weapon OR how correct)`. Lenient wording, strict facts. `/api/judge` also accepts typed `text`.
 - **Hosting**: ChatGPT Sites (reportedly Cloudflare Workers with secrets; third-party source, treat as likely, not certain). Sites are private by default: set public before judging. Needs Plus/Pro/Business. Fallback: `pnpm deploy` (wrangler), same code.
-- **Secrets**: `INWORLD_API_KEY` (base64 key from the portal, sent as `Authorization: Basic <key>`), `OPENAI_API_KEY`. Local Worker reads `.dev.vars` (`cp .env .dev.vars`); both gitignored.
+- **Secrets / two Inworld key types** (per Inworld docs): a *Standard* key covers TTS, STT, LLM; a *Realtime-only* key covers only the Realtime API. We hold both: `INWORLD_API_KEY` (Standard; `/api/tts`, `/api/judge` STT, `pnpm assets`), `INWORLD_API_KEY_REALTIME` (Realtime-only; `/api/token`, falls back to the Standard key if unset), plus `OPENAI_API_KEY`. All sent as `Authorization: Basic <key>` (the base64 value from the portal, unchanged). Browser Realtime needs a *session token* (JWT minted from the key, `new WebSocket(url, ["bearer_" + token])`); session tokens are marked deprecated but are still required for browser Realtime. Local Worker reads `.env`/`.dev.vars`; both gitignored. `GET /api/health` reports which keys are loaded (booleans).
+- **Model restrictions are account-level, not key-level**: re-tested with the Realtime key; same result (default + `gpt-4o-mini` OK; `gpt-4.1-nano`, explicit `gemini-2.5-flash` refused with "not available on your plan"). Fix would be billing/credits in the Inworld Portal; not needed since the default model is fastest (~0.68 s).
 
 ## Conventions
 

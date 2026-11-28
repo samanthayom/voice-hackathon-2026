@@ -2,21 +2,24 @@ import { SOLUTION } from "../src/solution";
 
 interface Env {
   INWORLD_API_KEY: string;
+  /** Dedicated key for browser Realtime sessions; falls back to INWORLD_API_KEY if unset. */
+  INWORLD_API_KEY_REALTIME?: string;
   OPENAI_API_KEY: string;
 }
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
 
-const inworld = (env: Env, url: string, body: unknown) =>
+const inworld = (env: Env, url: string, body: unknown, key = env.INWORLD_API_KEY) =>
   fetch(url, {
     method: "POST",
-    headers: { Authorization: `Basic ${env.INWORLD_API_KEY}`, "content-type": "application/json" },
+    headers: { Authorization: `Basic ${key}`, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 
 async function token(env: Env) {
-  const r = await inworld(env, "https://api.inworld.ai/v1/sessionTokens/token:generate", {});
+  const key = env.INWORLD_API_KEY_REALTIME ?? env.INWORLD_API_KEY;
+  const r = await inworld(env, "https://api.inworld.ai/v1/sessionTokens/token:generate", {}, key);
   if (!r.ok) return json({ error: `token: ${await r.text()}` }, 502);
   const { token } = (await r.json()) as { token: string };
   return json({ token });
@@ -80,7 +83,12 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     try {
-      if (pathname === "/api/health") return json({ ok: true });
+      if (pathname === "/api/health")
+        return json({
+          ok: true,
+          // booleans only, never the values
+          keys: { inworld: !!env.INWORLD_API_KEY, inworldRealtime: !!env.INWORLD_API_KEY_REALTIME, openai: !!env.OPENAI_API_KEY },
+        });
       if (req.method === "POST") {
         if (pathname === "/api/token") return await token(env);
         if (pathname === "/api/tts") return await tts(env, req);
