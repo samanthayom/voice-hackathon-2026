@@ -1,7 +1,7 @@
-import { CASE } from "../src/case";
-import { SOLUTION } from "../src/solution";
-import { callsCookie, clearCookie, readCalls } from "./calls";
-import { elevenReport, elevenTts } from "./eleven";
+import { CASE } from "../src/case.js";
+import { SOLUTION } from "../src/solution.js";
+import { callsCookie, clearCookie, readCalls } from "./calls.js";
+import { elevenReport, elevenTts } from "./eleven.js";
 
 interface Env {
   /** Standard key: TTS and STT. */
