@@ -136,6 +136,10 @@ export async function elevenReport(env: Env, req: Request): Promise<Response> {
     if (!file || typeof file === "string") return json({ error: "no audio" }, 400);
     const fd = new FormData();
     fd.append("model_id", "scribe_v3");
+    // Without this, Scribe auto-detects the language and noisy or accented clips often come back as Tamil etc.
+    fd.append("language_code", "en");
+    // Keep "(background noise)"-style tags out of the transcript the judge reads.
+    fd.append("tag_audio_events", "false");
     fd.append("file", file, file.name || "report.webm");
     const r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
       method: "POST",
