@@ -1,0 +1,48 @@
+export type Evidence = {
+  id: string;
+  name: string;
+  description: string;
+  context: string;
+  image: string;
+};
+
+export type Suspect = {
+  id: string;
+  name: string;
+  role: string;
+  image: string;
+  /** Inworld voice name */
+  voice: string;
+  bio: string;
+  /** Starter questions shown as chips */
+  openers: string[];
+  /** Hidden system prompt for the Realtime session */
+  prompt: string;
+};
+
+export type Solution = {
+  who: string;
+  weapon: string;
+  how: string;
+  why: string;
+};
+
+export type Breakdown = Record<keyof Solution, { correct: boolean; note: string }>;
+
+export type Verdict = {
+  transcript: string;
+  solved: boolean;
+  score: number;
+  breakdown: Breakdown;
+  debrief: string;
+};
+
+export type Screen =
+  | "start"
+  | "lock"
+  | "messages"
+  | "call"
+  | "hub"
+  | "interview"
+  | "report"
+  | "verdict";

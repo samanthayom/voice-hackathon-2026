@@ -67,3 +67,9 @@ htmlcov/
 Thumbs.db
 .idea/
 .vscode/
+
+# local worker secrets
+.dev.vars
+.wrangler/
+dist/
+.pnpm-store/
