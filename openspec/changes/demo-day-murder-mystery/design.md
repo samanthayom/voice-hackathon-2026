@@ -81,6 +81,7 @@ export const SOLUTION = { who, weapon, how, why };
 - Inspector `Clive` (calm British male), male suspect `Timothy`, female suspect `Ashley` (stock Inworld voice IDs). Optionally run `GET https://api.inworld.ai/voices/v1/voices` once to find a gruffer inspector.
 
 ### Visual design
+- **Source of truth: `DESIGN.md` at repo root.** Styling = Tailwind CSS v4 (`@tailwindcss/vite`), tokens in `src/styles.css` `@theme`. The bullets below are a summary only.
 - Desktop: phone frame (~390×844, rounded 48px, subtle bezel) centred over a full-bleed blurred AI background (rainy London night / demo-day hall). Mobile: phone frame becomes full-screen.
 - Palette: near-black `#0d0f12`, charcoal `#1a1d22`, brass `#c9a227`, blood red `#8b1e1e` for accents, parchment `#e8dcc0` for case paper. Fonts (Google Fonts): `Playfair Display` (headings), `Inter` (UI), `JetBrains Mono` (case labels/timestamps).
 - Motion: CSS only — message bubbles slide in with typing dots, incoming-call pulse ring, evidence cards flip/raise on hover, "CASE SOLVED" rubber-stamp scale-in. iOS-like phone chrome (status bar, notch).

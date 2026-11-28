@@ -16,14 +16,14 @@ SOURCE OF TRUTH (read these first, fully, before writing code):
 - openspec/changes/demo-day-murder-mystery/tasks.md     — ordered checklist with time targets. Tick `- [x]` as you finish each task.
 
 LOCKED DECISIONS (do not re-litigate):
-- Vite + React + TypeScript + Jotai. No router (a `screenAtom` switch), no tRPC, no TanStack, no CSS framework (hand-written CSS is fine), no database.
+- Vite + React + TypeScript + Jotai. No router (a `screenAtom` switch), no tRPC, no TanStack, Tailwind CSS v4 (tokens in src/styles.css @theme; pnpm only), no database.
 - Backend = one Cloudflare Worker fetch handler at `worker/index.ts` via `@cloudflare/vite-plugin` (target host: ChatGPT Sites, which runs on Cloudflare Workers). Routes: POST /api/token, /api/tts, /api/judge. Keys only server-side.
 - Secrets: INWORLD_API_KEY (already base64 — send as `Authorization: Basic <key>` unchanged), OPENAI_API_KEY. The user put them in `.env` at repo root. For local Worker dev, copy them into `.dev.vars` (add `.dev.vars` to .gitignore). Never print, log or commit key values. Never read `.env` into your context; use `cp .env .dev.vars` or have the user do it if sandboxed.
 - Suspect interviews: browser connects DIRECTLY to Inworld Realtime WebSocket (OpenAI-Realtime-compatible) using a session token from /api/token. PCM16 24 kHz mono both ways. Push-to-talk. SUSPECT_LLM = 'openai/gpt-4.1-nano' (fastest), TTS model 'inworld-tts-2-flash'. Swap SUSPECT_LLM to 'google-ai-studio/gemini-2.5-flash' if role-play is poor.
 - Inspector intro call = pre-rendered MP3s (scripts/gen-assets.ts) + captions; one-way, player only taps Accept / answers.
 - Report = one voice recording → WAV → Inworld STT → OpenAI judge (gpt-4.1-mini, JSON mode) → inspector speaks verdict via /api/tts.
 - Voices: inspector Clive, male suspect Timothy, female suspect Ashley.
-- Look: phone frame, modern Sherlock Holmes noir, "visually stunning, eye-catching". AI-generated stylized 3D game-render art (life-sim video game quality) via OpenAI gpt-image-1, generated once by scripts/gen-assets.ts into public/img/. UI must still look good with placeholder gradients if images are missing.
+- Look: follow DESIGN.md (repo root) as the source of truth for theme, tokens, components, motion, copy and the shared AI image style suffix. Phone frame, modern Sherlock Holmes noir, "visually stunning, eye-catching"; AI-generated stylized 3D life-sim game-render art via OpenAI gpt-image-1, generated once by scripts/gen-assets.ts into public/img/. UI must still look good with placeholder gradients if images are missing.
 
 CASE CONTENT:
 - The user is writing the murder-mystery script. Put a short PLACEHOLDER case in src/case.ts (typed exactly per design.md) so the loop is playable now. When the user pastes their script, map it into src/case.ts (introMessages, introCall lines, evidence, suspects with full hidden prompts + openers, SOLUTION), then re-run `npm run assets`.

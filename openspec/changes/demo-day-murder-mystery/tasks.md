@@ -22,7 +22,7 @@
 ## 4. UI shell & intro (0:45–1:05)
 
 - [ ] 4.1 `src/state.ts` atoms; `App.tsx` screen switch inside `PhoneFrame` (status bar, notch, full-bleed background)
-- [ ] 4.2 Global styles: palette, fonts, animations (typing dots, call pulse, card hover, stamp)
+- [ ] 4.2 Tailwind v4 theme per DESIGN.md (tokens + keyframes already in src/styles.css); build shared UI bits (PhoneFrame, buttons, bubbles) with utility classes
 - [ ] 4.3 Start screen → Lock screen with notification
 - [ ] 4.4 Messages thread with sequential typing + Accept
 - [ ] 4.5 Incoming call + scripted call with captions, timer, hang-up, `/api/tts` fallback
