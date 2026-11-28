@@ -14,6 +14,9 @@ A voice-driven murder mystery in your browser: interrogate suspects out loud, th
 
 Look: phone frame, modern-Sherlock noir ([DESIGN.md](DESIGN.md)).
 
+# Demo Link
+[Link to the Game on Vercel](https://demo-day-murder.vercel.app)
+
 ## Tech stack
 
 Vite 8, React 19, TypeScript, Jotai, Tailwind CSS v4. One web-standard `fetch` handler (`worker/index.ts`), deployed as a Vercel Function (`api/index.ts`) and served locally by a small Vite middleware (`vite.config.ts`). Inworld (Realtime voice, TTS, STT) and OpenAI (`gpt-4.1-mini` judge, `gpt-image-1` art). No router, no database; notes live in localStorage.
