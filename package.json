@@ -7,7 +7,7 @@
     "build": "pnpm run typecheck && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
     "deploy": "pnpm run build && wrangler deploy",
-    "inspector-audio": "tsx --env-file=.dev.vars scripts/gen-inspector-audio.ts",
+    "inspector-audio": "node --env-file=.env --import tsx scripts/gen-inspector-audio.ts",
     "test": "node --import tsx --test test/*.test.ts",
     "assets": "tsx --env-file=.env scripts/gen-assets.ts"
   },

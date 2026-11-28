@@ -8,10 +8,7 @@ Open a fresh agent session at the repo root and paste the starting prompt below.
   ```bash
   git switch feat/inspector-start-end
   ```
-- Copy the keys for the local Worker. `.env` must hold `ELEVEN_LABS_API_KEY` and `OPENAI_API_KEY`:
-  ```bash
-  cp .env .dev.vars
-  ```
+- Keys are read from `.env` (it must hold `ELEVEN_LABS_API_KEY` and `OPENAI_API_KEY`). `pnpm inspector-audio` loads `.env` directly.
 - Samantha works in parallel on the investigation middle (Hub, Interview, `case.ts`) on her own branch.
 
 ---
@@ -42,7 +39,7 @@ LOCKED DECISIONS (don't re-litigate):
 - All inspector speech = ElevenLabs. Pre-rendered fixed lines: model eleven_v4 (supports audio tags like [deadpan], [sighs]). Live verdict (inspector_reply only): eleven_v4_turbo. TTS: POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128, header xi-api-key, body {text, model_id}. Response = raw MP3 bytes.
 - Report STT = ElevenLabs Scribe: POST https://api.elevenlabs.io/v1/speech-to-text, multipart model_id=scribe_v3 + file. Transcript at .text. Record with MediaRecorder (webm/opus, or mp4 on Safari). Test WebM FIRST; if rejected, fall back to the existing WAV path in src/audio.ts. Keep a "type instead" fallback.
 - Judge = OpenAI gpt-4.1-mini, JSON mode, story/game-assets.md §5 prompt verbatim. Server recomputes total = sum of parts and pass = total >= 70 && who.score === 40.
-- Keys stay server-side (Worker). Env var name: ELEVEN_LABS_API_KEY. Never print, log, cat or commit key values. Never read .env or .dev.vars into your context.
+- Keys stay server-side (Worker). Env var name: ELEVEN_LABS_API_KEY. Never print, log, cat or commit key values. Load keys only via `--env-file=.env`; never read .env into your context.
 - Start and end sections stay PHONE UI (chat + call screens). Samantha's middle is not your concern.
 - Inspector voice: a ~60-year-old Singaporean kopitiam "uncle" (warm, gravelly, unhurried, dry humour, Singlish cadence, still clearly understandable). Follow design.md: search the shared voice library first (GET /v1/shared-voices with search terms singapore / uncle / singlish / hokkien / malaysian chinese, male, old), else Voice Design. Starting IDs (unverified, middle-aged): Mun owsLoyJNU4K7ctU6NF7F, Lim aFxDLa1A1dSRlzW8nziT, Jay mbL34QDB5FptPamlgvX5. Render ONE sample line per top 2–3 candidates to public/audio/inspector/_samples/, then STOP and ask the user to pick by ear before rendering the full set. Check current ElevenLabs docs (Context7 or elevenlabs.io/docs) for exact endpoints you're unsure about — Voice Design endpoints especially are unverified.
 - Script text from game-assets.md stays as written; you may only add audio tags.

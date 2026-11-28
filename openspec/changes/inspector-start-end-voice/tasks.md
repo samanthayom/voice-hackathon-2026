@@ -1,6 +1,6 @@
 ## 1. Setup
 
-- [ ] 1.1 Confirm `ELEVEN_LABS_API_KEY` is in `.dev.vars` (user runs `cp .env .dev.vars`); add `ELEVEN_LABS_API_KEY: string` to `Env` and an `eleven` flag to `/api/health` in `worker/index.ts` (additions only)
+- [ ] 1.1 Confirm `ELEVEN_LABS_API_KEY` is in `.env` (scripts read it with `--env-file=.env`); add `ELEVEN_LABS_API_KEY: string` to `Env` and an `eleven` flag to `/api/health` in `worker/index.ts` (additions only)
 - [x] 1.2 Add `"inspector-audio": "tsx scripts/gen-inspector-audio.ts"` to `package.json` scripts
 - [x] 1.3 `screenAtom` default reads `location.hash` (`#call` → `call`, `#report` → `report`) in `src/state.ts`
 

@@ -25,5 +25,5 @@ The game's opening (inspector briefing) and ending (report + verdict) are the tw
 - **Owned files (edit freely):** `src/screens/{Start,Lock,Messages,Call,Report,Verdict}.tsx`, `src/solution.ts`, new `src/inspector.ts`, new `src/eleven.ts` (client helpers), new `worker/eleven.ts`, new `scripts/gen-inspector-audio.ts`, `public/audio/inspector/**`.
 - **Shared files (add lines only, never edit existing):** `worker/index.ts` (import + route lines, `ELEVEN_LABS_API_KEY` in `Env`), `src/state.ts` (hash default for `screenAtom`), `package.json` (one script).
 - **Not touched:** `Hub.tsx`, `Interview.tsx`, `case.ts`, `realtime.ts`, `types.ts`, `api.ts`, `App.tsx`, `ui.tsx`, `styles.css`.
-- **Secrets:** `ELEVEN_LABS_API_KEY` (already in `.env`; copy into `.dev.vars` locally; add as a Sites secret in prod). `OPENAI_API_KEY` for the judge.
+- **Secrets:** `ELEVEN_LABS_API_KEY` (read from `.env`; add as a Sites secret in prod). `OPENAI_API_KEY` for the judge.
 - **Story note for Samantha:** the bible says Daryl Tan is "mid-forties"; his voice will now sound ~60. Suggest updating the bible's age.
