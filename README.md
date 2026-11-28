@@ -73,6 +73,12 @@ openspec/          specs, design and tasks for the build
 
 ## Deploy
 
+**Live (Lovable):** https://demo-day-murder.lovable.app — unlisted (noindex + robots.txt), anyone with the link can open it. Editor: https://lovable.dev/projects/565d76b2-3729-4b22-98a3-6be9eb7e2ef0
+
+The Lovable project is a port of this repo, not a sync of it: Lovable's stack is TanStack Start, so `/api/*` became server functions (`src/lib/game.functions.ts` + `game.server.ts`, which holds `SOLUTION`) and `App.tsx` became `src/routes/index.tsx` (`ssr: false`). Other files are copied verbatim. To ship changes made here, send the changed files to the Lovable project's agent, then republish. Secrets (`INWORLD_API_KEY`, `INWORLD_API_KEY_REALTIME`, `OPENAI_API_KEY`) live in the Lovable project's Settings → Secrets.
+
+Other options:
+
 1. `pnpm build` to check it compiles.
 2. ChatGPT Sites (requires Plus/Pro/Business): deploy the project through ChatGPT/Codex, add `INWORLD_API_KEY`, `INWORLD_API_KEY_REALTIME` and `OPENAI_API_KEY` as secrets, then set the site to public (private by default).
 3. Fallback: `pnpm deploy` to Cloudflare Workers (needs `wrangler login` and the two secrets via `wrangler secret put`).
