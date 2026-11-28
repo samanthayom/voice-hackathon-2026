@@ -1,9 +1,46 @@
+export type EvidenceType = "Physical" | "Document" | "Digital" | "Audio";
+
+/** Readable copy of what's in the photo, rendered under it in the detail sheet. */
+export type Attachment =
+  | {
+      kind: "receipt";
+      shop: string;
+      when: string;
+      items: { item: string; price?: string }[];
+      total?: string;
+      paidBy: string;
+      footnote?: string;
+    }
+  | {
+      kind: "log";
+      title: string;
+      columns: string[];
+      rows: string[][];
+    }
+  | {
+      kind: "email";
+      from: string;
+      to: string;
+      sent: string;
+      subject: string;
+      body: string[];
+    };
+
 export type Evidence = {
   id: string;
+  /** Exact evidence name from the story bible, e.g. "The Kaya Toast" */
   name: string;
+  type: EvidenceType;
+  /** One line for the card thumbnail */
+  summary: string;
+  /** Full card text shown to the player */
   description: string;
-  context: string;
+  /** Police / lab note shown under the description */
+  note?: { label: string; text: string };
+  attachments?: Attachment[];
   image: string;
+  /** Audio evidence only */
+  audio?: { src: string; duration: string; transcript: string };
 };
 
 export type Suspect = {

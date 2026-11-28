@@ -33,6 +33,7 @@ const PATHS = {
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
 } as const;
 export type IconName = keyof typeof PATHS;
 

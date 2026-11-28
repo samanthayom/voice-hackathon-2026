@@ -1,6 +1,7 @@
 import { CASE } from "../src/case";
 import { SOLUTION } from "../src/solution";
 import { callsCookie, clearCookie, readCalls } from "./calls";
+import { elevenReport, elevenTts } from "./eleven";
 
 interface Env {
   /** Standard key: TTS and STT. */
@@ -8,6 +9,7 @@ interface Env {
   /** Realtime-only key: voice-to-voice (browser Realtime session tokens). */
   INWORLD_API_KEY_REALTIME?: string;
   OPENAI_API_KEY: string;
+  ELEVEN_LABS_API_KEY: string;
 }
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -106,6 +108,7 @@ export default {
           ok: true,
           // booleans only, never the values
           keys: { inworld: !!env.INWORLD_API_KEY, inworldRealtime: !!env.INWORLD_API_KEY_REALTIME, openai: !!env.OPENAI_API_KEY },
+          eleven: !!env.ELEVEN_LABS_API_KEY,
         });
       if (pathname === "/api/calls") return await calls(env, req);
       if (req.method === "POST") {
@@ -113,6 +116,8 @@ export default {
         if (pathname === "/api/reset") return json({ ok: true }, 200, { "set-cookie": clearCookie(isHttps(req)) });
         if (pathname === "/api/tts") return await tts(env, req);
         if (pathname === "/api/judge") return await judge(env, req);
+        if (pathname === "/api/eleven/tts") return await elevenTts(env, req);
+        if (pathname === "/api/eleven/report") return await elevenReport(env, req);
       }
     } catch (e) {
       return json({ error: String(e) }, 500);
