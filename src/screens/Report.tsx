@@ -22,11 +22,15 @@ export default function Report() {
   const t0 = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
 
-  // the inspector asks for your report (if audio is blocked the screen already says it)
+  // the inspector asks for your report; if autoplay is blocked (opened via #report) he asks on your first tap
   useEffect(() => {
     voice.current = createVoice();
-    void voice.current.line("report-ask", REPORT_ASK);
+    const askOnTap = () => void voice.current.line("report-ask", REPORT_ASK);
+    void voice.current.line("report-ask", REPORT_ASK, () =>
+      window.addEventListener("pointerdown", askOnTap, { once: true }),
+    );
     return () => {
+      window.removeEventListener("pointerdown", askOnTap);
       voice.current.stop();
       clearInterval(timer.current);
       rec.current?.stream.getTracks().forEach((t) => t.stop());
