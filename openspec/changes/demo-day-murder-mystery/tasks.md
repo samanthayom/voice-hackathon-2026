@@ -1,22 +1,22 @@
 ## 1. Setup (target: 0:00–0:15)
 
-- [ ] 1.1 Create `package.json` (scripts: `dev`=`vite`, `build`=`vite build`, `deploy`=`vite build && wrangler deploy`, `assets`=`tsx scripts/gen-assets.ts`), install react, react-dom, jotai, vite, @vitejs/plugin-react, @cloudflare/vite-plugin, wrangler, typescript, tsx, @types/react, @types/react-dom
-- [ ] 1.2 Add `vite.config.ts` (react + cloudflare plugins), `tsconfig.json`, `wrangler.jsonc` (main `worker/index.ts`, assets SPA fallback, `run_worker_first: ["/api/*"]`), `index.html` with Google Fonts
-- [ ] 1.3 Ensure `.env`, `.dev.vars` are gitignored; read `INWORLD_API_KEY`, `OPENAI_API_KEY` from env
+- [x] 1.1 Create `package.json` (scripts: `dev`=`vite`, `build`=`vite build`, `deploy`=`vite build && wrangler deploy`, `assets`=`tsx scripts/gen-assets.ts`), install react, react-dom, jotai, vite, @vitejs/plugin-react, @cloudflare/vite-plugin, wrangler, typescript, tsx, @types/react, @types/react-dom
+- [x] 1.2 Add `vite.config.ts` (react + cloudflare plugins), `tsconfig.json`, `wrangler.jsonc` (main `worker/index.ts`, assets SPA fallback, `run_worker_first: ["/api/*"]`), `index.html` with Google Fonts
+- [x] 1.3 Ensure `.env`, `.dev.vars` are gitignored; read `INWORLD_API_KEY`, `OPENAI_API_KEY` from env
 - [ ] 1.4 `npm run dev` serves a hello page and `GET /api/health` returns ok
 
 ## 2. Case content & assets (0:15–0:30, runs in parallel)
 
-- [ ] 2.1 Write `src/case.ts` with types and a short placeholder case (2 suspects, 4 evidence, solution) — user replaces with their script
+- [x] 2.1 Write `src/case.ts` with types and a short placeholder case (2 suspects, 4 evidence, solution) — user replaces with their script
 - [ ] 2.2 Write `scripts/gen-assets.ts`: OpenAI `gpt-image-1` → `public/img/*.png` (inspector, suspects, evidence, background) using the design style suffix; Inworld TTS → `public/audio/intro-<n>.mp3` for each `CASE.introCall` line; skip files that already exist
 - [ ] 2.3 Run `npm run assets` in the background once keys are present
 
 ## 3. Backend (0:30–0:45)
 
-- [ ] 3.1 `worker/index.ts`: router for `/api/token`, `/api/tts`, `/api/judge`; JSON errors with status codes
-- [ ] 3.2 `/api/token` → Inworld session token
-- [ ] 3.3 `/api/tts` → Inworld TTS, returns base64 MP3
-- [ ] 3.4 `/api/judge` → Inworld STT (if audio) → OpenAI judge JSON per design
+- [x] 3.1 `worker/index.ts`: router for `/api/token`, `/api/tts`, `/api/judge`; JSON errors with status codes
+- [x] 3.2 `/api/token` → Inworld session token
+- [x] 3.3 `/api/tts` → Inworld TTS, returns base64 MP3
+- [x] 3.4 `/api/judge` → Inworld STT (if audio) → OpenAI judge JSON per design
 - [ ] 3.5 `src/api.ts` typed client helpers; curl-test all three routes
 
 ## 4. UI shell & intro (0:45–1:05)
