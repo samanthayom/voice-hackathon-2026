@@ -50,7 +50,7 @@ Start now with tasks.md section 1.
 
 ## Notes for the human
 
-- **Before starting:** make sure `.env` holds `INWORLD_API_KEY=...` and `OPENAI_API_KEY=...`, then run `cp .env .dev.vars`. The agent's sandbox can't read `.env`.
+- **Before starting:** make sure `.env` holds `INWORLD_API_KEY=...`, `INWORLD_API_KEY_REALTIME=...` and `OPENAI_API_KEY=...`, then run `cp .env .dev.vars`. The agent's sandbox can't read `.env`.
 - **Your script:** when it's ready, paste it to the agent with "map this into src/case.ts and regenerate assets".
 - **Deploy:** in ChatGPT, open Sites (Plus/Pro required). Add both secrets, deploy, then switch the site to **public**.
 - **Assumptions to double-check:**

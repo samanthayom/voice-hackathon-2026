@@ -28,7 +28,7 @@ Greenfield repo, 2-hour hackathon build, solo dev + AI agent. Must run in a brow
 Routes:
 | Route | In | Out | Calls |
 |---|---|---|---|
-| `POST /api/token` | `{}` | `{token}` | Inworld `POST https://api.inworld.ai/v1/sessionTokens/token:generate`, `Authorization: Basic ${INWORLD_API_KEY}`, body `{}` |
+| `POST /api/token` | `{}` | `{token}` | Inworld `POST https://api.inworld.ai/v1/sessionTokens/token:generate`, `Authorization: Basic ${INWORLD_API_KEY_REALTIME}`, body `{}` |
 | `POST /api/tts` | `{text, voiceId}` | `{audioContent}` (base64 MP3) | Inworld `POST https://api.inworld.ai/tts/v1/voice` body `{text, voiceId, modelId:"inworld-tts-2", audioConfig:{audioEncoding:"MP3"}}` |
 | `POST /api/judge` | `{wavBase64?}` or `{text?}` | `{transcript, solved, score, breakdown:{who,weapon,how,why}, debrief}` | Inworld STT `POST https://api.inworld.ai/stt/v1/transcribe` body `{transcribeConfig:{modelId:"inworld/inworld-stt-1",audioEncoding:"AUTO_DETECT"},audioData:{content}}` → transcript at `transcription.transcript`; then OpenAI `POST https://api.openai.com/v1/chat/completions` model `gpt-4.1-mini`, `response_format:{type:"json_object"}` |
 
@@ -100,7 +100,7 @@ export const SOLUTION = { who, weapon, how, why };
 
 ## Migration Plan
 
-Greenfield. Deploy: set `INWORLD_API_KEY`, `OPENAI_API_KEY` as Sites secrets → deploy → make public → smoke test full loop on the prod URL with mic.
+Greenfield. Deploy: set `INWORLD_API_KEY`, `INWORLD_API_KEY_REALTIME`, `OPENAI_API_KEY` as Sites secrets → deploy → make public → smoke test full loop on the prod URL with mic.
 
 ## Open Questions
 

@@ -37,7 +37,7 @@ Other scripts: `pnpm build` (typecheck + build), `pnpm typecheck`, `pnpm deploy`
 
 `.env` and `.dev.vars` are gitignored. Keys stay server-side.
 
-**Two Inworld keys.** Inworld issues a *Standard* key (TTS, STT, LLM) and a *Realtime-only* key (Realtime API only; smaller blast radius if leaked). `/api/token` mints the browser's Realtime session token from `INWORLD_API_KEY_REALTIME` (falls back to `INWORLD_API_KEY`). `/api/tts` and `/api/judge` use `INWORLD_API_KEY`. `GET /api/health` reports which keys are loaded (booleans only).
+**Two Inworld keys.** Inworld issues a *Standard* key (TTS, STT, LLM) and a *Realtime-only* key (Realtime API only; smaller blast radius if leaked). `/api/token` mints the browser's Realtime (voice-to-voice) session token from `INWORLD_API_KEY_REALTIME` only, and returns an error if it is unset. `/api/tts` and `/api/judge` use `INWORLD_API_KEY`. `GET /api/health` reports which keys are loaded (booleans only).
 
 ## Project structure
 
@@ -72,6 +72,12 @@ openspec/          specs, design and tasks for the build
 - **Inspector**: pre-rendered mp3 for the intro; live `/api/tts` for the verdict.
 
 ## Deploy
+
+**Live (Lovable):** https://demo-day-murder.lovable.app — unlisted (noindex + robots.txt), anyone with the link can open it. Editor: https://lovable.dev/projects/565d76b2-3729-4b22-98a3-6be9eb7e2ef0
+
+The Lovable project is a port of this repo, not a sync of it: Lovable's stack is TanStack Start, so `/api/*` became server functions (`src/lib/game.functions.ts` + `game.server.ts`, which holds `SOLUTION`) and `App.tsx` became `src/routes/index.tsx` (`ssr: false`). Other files are copied verbatim. To ship changes made here, send the changed files to the Lovable project's agent, then republish. Secrets (`INWORLD_API_KEY`, `INWORLD_API_KEY_REALTIME`, `OPENAI_API_KEY`) live in the Lovable project's Settings → Secrets.
+
+Other options:
 
 1. `pnpm build` to check it compiles.
 2. ChatGPT Sites (requires Plus/Pro/Business): deploy the project through ChatGPT/Codex, add `INWORLD_API_KEY`, `INWORLD_API_KEY_REALTIME` and `OPENAI_API_KEY` as secrets, then set the site to public (private by default).
