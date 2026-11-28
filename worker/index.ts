@@ -1,4 +1,6 @@
+import { CASE } from "../src/case";
 import { SOLUTION } from "../src/solution";
+import { callsCookie, clearCookie, readCalls } from "./calls";
 
 interface Env {
   /** Standard key: TTS and STT. */
@@ -8,8 +10,8 @@ interface Env {
   OPENAI_API_KEY: string;
 }
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...headers } });
 
 const inworld = (env: Env, url: string, body: unknown, key = env.INWORLD_API_KEY) =>
   fetch(url, {
@@ -18,13 +20,27 @@ const inworld = (env: Env, url: string, body: unknown, key = env.INWORLD_API_KEY
     body: JSON.stringify(body),
   });
 
-async function token(env: Env) {
+const isHttps = (req: Request) => new URL(req.url).protocol === "https:";
+
+/** One call per suspect: refuse a second token, record the call only once a token is minted. */
+async function token(env: Env, req: Request) {
   const key = env.INWORLD_API_KEY_REALTIME;
   if (!key) return json({ error: "token: INWORLD_API_KEY_REALTIME is not set" }, 500);
+  const { suspectId } = (await req.json().catch(() => ({}))) as { suspectId?: string };
+  const suspect = CASE.suspects.find((s) => s.id === suspectId);
+  if (!suspect) return json({ error: "Unknown suspect" }, 400);
+  const called = await readCalls(req.headers.get("cookie"), key);
+  if (called.includes(suspect.id)) return json({ error: `You've already called ${suspect.name}.` }, 409);
   const r = await inworld(env, "https://api.inworld.ai/v1/sessionTokens/token:generate", {}, key);
   if (!r.ok) return json({ error: `token: ${await r.text()}` }, 502);
   const { token } = (await r.json()) as { token: string };
-  return json({ token });
+  const cookie = await callsCookie([...called, suspect.id], key, isHttps(req));
+  return json({ token }, 200, { "set-cookie": cookie });
+}
+
+async function calls(env: Env, req: Request) {
+  const key = env.INWORLD_API_KEY_REALTIME;
+  return json({ called: key ? await readCalls(req.headers.get("cookie"), key) : [] });
 }
 
 async function tts(env: Env, req: Request) {
@@ -91,8 +107,10 @@ export default {
           // booleans only, never the values
           keys: { inworld: !!env.INWORLD_API_KEY, inworldRealtime: !!env.INWORLD_API_KEY_REALTIME, openai: !!env.OPENAI_API_KEY },
         });
+      if (pathname === "/api/calls") return await calls(env, req);
       if (req.method === "POST") {
-        if (pathname === "/api/token") return await token(env);
+        if (pathname === "/api/token") return await token(env, req);
+        if (pathname === "/api/reset") return json({ ok: true }, 200, { "set-cookie": clearCookie(isHttps(req)) });
         if (pathname === "/api/tts") return await tts(env, req);
         if (pathname === "/api/judge") return await judge(env, req);
       }
