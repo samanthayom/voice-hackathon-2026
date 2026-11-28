@@ -11,6 +11,8 @@ export type Suspect = {
   name: string;
   role: string;
   image: string;
+  /** Appearance, used only by scripts/gen-assets.ts for the portrait prompt */
+  look?: string;
   /** Inworld voice name */
   voice: string;
   bio: string;

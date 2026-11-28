@@ -1,9 +1,11 @@
-import type { Evidence, Solution, Suspect } from "./types";
+import type { Evidence, Suspect } from "./types";
 
 // PLACEHOLDER CASE — replace with the user's script. Keep these exports/shapes.
 
 export const INSPECTOR_VOICE = "Clive";
-export const SUSPECT_LLM = "openai/gpt-4.1-nano";
+// undefined = Inworld's default router model. Measured on this account (Nov 2026): ~0.7s to first audio.
+// openai/gpt-4o-mini works (~0.95s). openai/gpt-4.1-nano and explicit gemini-2.5-flash are NOT enabled on our plan.
+export const SUSPECT_LLM: string | undefined = undefined;
 
 const RULES =
   "Stay in character. Never reveal you are an AI. Answer in 1-3 short spoken sentences. Never confess outright unless confronted with decisive evidence.";
@@ -45,6 +47,7 @@ const suspects: Suspect[] = [
     name: "Maya Okafor",
     role: "Co-founder & CEO",
     image: "/img/maya.png",
+    look: "a poised woman in her early 30s, sharp navy blazer, tired eyes, gold lanyard around her neck",
     voice: "Ashley",
     bio: "Built the company with the victim from day one.",
     openers: ["Where were you at 8:50?", "Tell me about your relationship with the victim."],
@@ -55,6 +58,7 @@ const suspects: Suspect[] = [
     name: "Daniel Reyes",
     role: "Rival founder",
     image: "/img/daniel.png",
+    look: "a confident man in his mid-30s, charcoal turtleneck, stubble, too-calm smile, gold lanyard",
     voice: "Timothy",
     bio: "Pitching against the victim's company tonight.",
     openers: ["Why were you backstage?", "What do you know about the clicker?"],
@@ -64,6 +68,12 @@ const suspects: Suspect[] = [
 
 export const CASE = {
   title: "Demo Day Murder",
+  inspector: {
+    name: "DI Hargreave",
+    image: "/img/inspector.png",
+    voice: INSPECTOR_VOICE,
+    look: "a weathered British detective inspector in his late 50s, rumpled trench coat, grey stubble, sharp tired eyes",
+  },
   victim: "Alex Moreau, Founder",
   introMessages: [
     "Detective. DI Hargreave here.",
@@ -76,12 +86,4 @@ export const CASE = {
   ],
   evidence,
   suspects,
-};
-
-// Server-side only (judge). Never ship to the UI.
-export const SOLUTION: Solution = {
-  who: "Daniel Reyes",
-  weapon: "The cracked pitch clicker",
-  how: "Struck the victim backstage at about 8:52 PM after swiping in with a finalist badge",
-  why: "The victim refused to withdraw from a deal that would have wiped out Daniel's stake",
 };

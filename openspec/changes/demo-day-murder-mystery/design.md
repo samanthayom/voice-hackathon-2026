@@ -32,7 +32,7 @@ Routes:
 | `POST /api/tts` | `{text, voiceId}` | `{audioContent}` (base64 MP3) | Inworld `POST https://api.inworld.ai/tts/v1/voice` body `{text, voiceId, modelId:"inworld-tts-2", audioConfig:{audioEncoding:"MP3"}}` |
 | `POST /api/judge` | `{wavBase64?}` or `{text?}` | `{transcript, solved, score, breakdown:{who,weapon,how,why}, debrief}` | Inworld STT `POST https://api.inworld.ai/stt/v1/transcribe` body `{transcribeConfig:{modelId:"inworld/inworld-stt-1",audioEncoding:"AUTO_DETECT"},audioData:{content}}` → transcript at `transcription.transcript`; then OpenAI `POST https://api.openai.com/v1/chat/completions` model `gpt-4.1-mini`, `response_format:{type:"json_object"}` |
 
-The judge imports `SOLUTION` from `src/case.ts` server-side.
+The judge imports `SOLUTION` from `src/solution.ts` (server-only; never import it from client code).
 
 ### Suspect voice: browser connects directly to Inworld Realtime
 - Browser gets a session token from `/api/token`, opens `new WebSocket("wss://api.inworld.ai/api/v1/realtime/session?key=" + crypto.randomUUID() + "&protocol=realtime", ["bearer_" + token])`. No WS proxy through the Worker (avoids Worker connection limits). Protocol is OpenAI-Realtime-compatible.
@@ -46,7 +46,7 @@ The judge imports `SOLUTION` from `src/case.ts` server-side.
                     turn_detection:{ type:'semantic_vad', eagerness:'high', create_response:false, interrupt_response:true } },
             output:{ format:{type:'audio/pcm',rate:24000}, voice: suspect.voice, model:'inworld-tts-2-flash', speed:1.0 } } } }
   ```
-- **Model (fastest):** `SUSPECT_LLM = 'openai/gpt-4.1-nano'` (smallest/lowest-latency of the documented options). If role-play quality is too weak, swap the one constant to `google-ai-studio/gemini-2.5-flash` (Inworld default) or `openai/gpt-4o-mini`. TTS uses `inworld-tts-2-flash` ("fastest, most cost-efficient"). Keep suspect prompts demanding short answers (1–3 sentences) — reply length is the biggest latency lever.
+- **Model (fastest):** `SUSPECT_LLM = undefined (default model; see src/case.ts)` (smallest/lowest-latency of the documented options). If role-play quality is too weak, swap the one constant to `google-ai-studio/gemini-2.5-flash` (Inworld default) or `openai/gpt-4o-mini`. TTS uses `inworld-tts-2-flash` ("fastest, most cost-efficient"). Keep suspect prompts demanding short answers (1–3 sentences) — reply length is the biggest latency lever.
 - **Push-to-talk:** mic is captured continuously (AudioWorklet → Float32 → PCM16 @24 kHz → base64, ~80 ms chunks) but **only appended while the button is held**. On release: send `input_audio_buffer.commit` then `response.create`. `create_response:false` stops VAD auto-replying. If `commit` errors, fall back to just `response.create` (VAD will already have committed).
 - **Playback:** `response.output_audio.delta` → decode base64 PCM16 → schedule on an `AudioContext({sampleRate:24000})` queue. On `input_audio_buffer.speech_started` or when the button is pressed, stop queued playback (barge-in).
 - **Transcript UI:** show assistant text from `response.output_audio_transcript.delta` (and/or `response.output_text.delta`) and user transcription from `conversation.item.input_audio_transcription.completed`, if emitted. Captions are nice-to-have; don't block on them.
@@ -91,7 +91,7 @@ export const SOLUTION = { who, weapon, how, why };
 
 - [ChatGPT Sites deploy is unfamiliar / through ChatGPT UI, not CLI] → Deploy a hello-world early (by ~1h15m). Fallback: `npx wrangler deploy` (same code).
 - [Push-to-talk manual commit not documented by Inworld] → Fallback: VAD with `create_response:true`, and mic audio only sent while held.
-- [gpt-4.1-nano role-play too shallow] → one-constant swap to gemini-2.5-flash / gpt-4o-mini.
+- [default-model role-play too shallow] → set SUSPECT_LLM to openai/gpt-4o-mini (the only explicit model verified enabled) / gpt-4o-mini.
 - [Session token endpoint marked deprecated] → still required for browser Realtime per docs; if it fails, proxy WS through the Worker as last resort.
 - [Mic permission / HTTPS] → getUserMedia needs secure context; localhost and Sites URL are fine. Request mic on first interview with a clear prompt.
 - [AudioContext autoplay policy] → create/resume AudioContext on the Start button click.

@@ -1,4 +1,4 @@
-import { SOLUTION } from "../src/case";
+import { SOLUTION } from "../src/solution";
 
 interface Env {
   INWORLD_API_KEY: string;

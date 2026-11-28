@@ -1,1 +1,86 @@
-# voice-hackathon-2026
+# Demo Day Murder
+
+A voice-driven murder mystery in your browser: interrogate suspects out loud, then name the killer with your voice.
+
+## How it plays
+
+- **Start** tap (unlocks audio), then a phone lock screen shows a notification from the inspector.
+- **Messages**: the inspector texts; you tap Accept.
+- **Incoming call**: a scripted briefing with captions (pre-rendered Inworld TTS, live TTS fallback, then timed captions).
+- **Case File** hub with tabs: Evidence, Suspects, Notes, Report.
+- **Interrogate** each of the 2 suspects voice-to-voice (push-to-talk). Present evidence mid-interview. A typed fallback is available.
+- **Report**: record one spoken report covering who, weapon, how and why.
+- **Verdict**: speech-to-text, then an LLM judge compares it with the hidden solution. The inspector speaks the verdict and a CASE SOLVED / CASE COLD stamp lands.
+
+Look: phone frame, modern-Sherlock noir ([DESIGN.md](DESIGN.md)).
+
+## Tech stack
+
+Vite 8, React 19, TypeScript, Jotai, Tailwind CSS v4. One Cloudflare Worker (`worker/index.ts`) run locally through `@cloudflare/vite-plugin`. Inworld (Realtime voice, TTS, STT) and OpenAI (`gpt-4.1-mini` judge, `gpt-image-1` art). No router, no database; notes live in localStorage.
+
+## Quick start
+
+Prereqs: Node 20+, pnpm.
+
+```bash
+pnpm install
+# create .env with your keys:
+#   INWORLD_API_KEY=...   (base64 key from the Inworld portal)
+#   OPENAI_API_KEY=...
+cp .env .dev.vars         # the local Worker reads .dev.vars
+pnpm dev                  # http://localhost:5173
+pnpm assets               # once: generate portraits, evidence art, intro audio
+```
+
+Other scripts: `pnpm build` (typecheck + build), `pnpm typecheck`, `pnpm deploy` (build + `wrangler deploy`).
+
+`.env` and `.dev.vars` are gitignored. Keys stay server-side.
+
+## Project structure
+
+```
+src/
+  App.tsx          screen switch (no router)
+  case.ts          the case: story, evidence, suspects
+  solution.ts      hidden answer (server-only, used by the Worker)
+  state.ts         Jotai atoms (screen, tab, notes, verdict)
+  types.ts         shared types
+  api.ts           fetch wrappers for /api/*
+  audio.ts         mic capture, playback, PCM -> WAV
+  realtime.ts      Inworld Realtime WebSocket client
+  ui.tsx           shared UI (phone frame, buttons, icons)
+  styles.css       Tailwind v4 theme tokens
+  screens/         Start, Lock, Messages, Call, Hub, Interview, Report, Verdict
+worker/index.ts    /api/health, /api/token, /api/tts, /api/judge
+scripts/gen-assets.ts  image + audio generation -> public/img, public/audio
+openspec/          specs, design and tasks for the build
+```
+
+## Configuration
+
+- **Edit the case** in `src/case.ts`: `introMessages`, `introCall`, `evidence`, `suspects` (hidden `prompt`, `openers`, `look`, `voice`), `inspector`; put the hidden answer in `src/solution.ts`. Re-run `pnpm assets` afterwards. The shipped case is a placeholder.
+- **Voices**: inspector `INSPECTOR_VOICE` (Clive); per-suspect `voice` (Ashley, Timothy).
+- **`SUSPECT_LLM`**: `undefined` uses Inworld's default router (fastest, ~0.7 s to first audio in our tests). `openai/gpt-4o-mini` also works. Some models (e.g. `openai/gpt-4.1-nano`) may not be enabled on your plan.
+
+## How voice works
+
+- **Suspects**: the browser gets a session token from `/api/token` and opens a WebSocket straight to Inworld Realtime. PCM16, 24 kHz mono. The mic streams only while you hold the button (or Space); on release the app commits audio and requests a reply.
+- **Report**: recorded as PCM, encoded to WAV in the browser, sent to `/api/judge` (Inworld STT, then OpenAI judge).
+- **Inspector**: pre-rendered mp3 for the intro; live `/api/tts` for the verdict.
+
+## Deploy
+
+1. `pnpm build` to check it compiles.
+2. ChatGPT Sites (requires Plus/Pro/Business): deploy the project through ChatGPT/Codex, add `INWORLD_API_KEY` and `OPENAI_API_KEY` as secrets, then set the site to public (private by default).
+3. Fallback: `pnpm deploy` to Cloudflare Workers (needs `wrangler login` and the two secrets via `wrangler secret put`).
+
+## Troubleshooting
+
+- **Mic does not work**: allow microphone permission; browsers require HTTPS (or localhost) for mic access.
+- **"This model is currently not available on your plan"**: set `SUSPECT_LLM` back to `undefined` in `src/case.ts`.
+- **Gray gradients instead of art / live voice instead of recordings**: run `pnpm assets`.
+- **502 from `/api/*`**: an API key is wrong or missing; recheck `.dev.vars` (local) or the deployed secrets, then restart `pnpm dev`.
+
+## Credits
+
+Voice (Realtime, TTS, STT) by [Inworld](https://inworld.ai). Judge and image generation by [OpenAI](https://openai.com). Built for a Voice AI hackathon.

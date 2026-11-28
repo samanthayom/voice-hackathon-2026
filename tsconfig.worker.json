@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["worker", "src/case.ts", "src/types.ts"]
+  "include": ["worker", "src/solution.ts", "src/types.ts"]
 }
