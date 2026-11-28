@@ -3,7 +3,7 @@
 import type { JudgeResult, VerdictType } from "../src/inspector";
 
 /** Chosen by ear from the candidates in public/audio/inspector/_samples. */
-export const INSPECTOR_VOICE_ID = "owsLoyJNU4K7ctU6NF7F";
+export const INSPECTOR_VOICE_ID = "cPLmhyVEcQzxTc4mWeJR";
 export const MODEL_RENDER = "eleven_v4"; // best quality, pre-rendered lines
 export const MODEL_LIVE = "eleven_v4_turbo"; // ~100 ms, live verdict
 
